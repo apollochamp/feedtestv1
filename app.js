@@ -67,6 +67,18 @@ function buildDailySelection() {
     return selected.sort(() => Math.random() - 0.5).slice(0, 12);
 }
 
+function applyFeedCorruptionToProfiles() {
+    const edgyCount = mediaItems.filter(m => m.level === 'edgy').length;
+    const extremeCount = mediaItems.filter(m => m.level === 'extreme').length;
+    const gain = edgyCount * 1 + extremeCount * 2;
+    if (gain > 0) {
+        profiles.forEach(p => {
+            p.corruption = Math.min(100, (p.corruption || 0) + gain);
+        });
+        saveProfiles();
+    }
+}
+
 function refreshDailyFeed() {
     if (!feedStarted) {
         mediaItems = [];
@@ -86,6 +98,7 @@ function refreshDailyFeed() {
         localStorage.setItem('feedtest_daily', JSON.stringify(dailySelection.map(d => ({ id: d.id, name: d.name, type: d.type, isGif: d.isGif, level: d.level }))));
         mediaItems = dailySelection;
         currentIndex = 0;
+        applyFeedCorruptionToProfiles();
         renderFeed();
         alert('New day! 12 posts loaded based on feed corruption.');
     } else {
