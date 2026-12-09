@@ -43,10 +43,10 @@ document.addEventListener('keydown', (e) => {
 let mediaItems = [];
 let postData = JSON.parse(localStorage.getItem('feedtest_posts') || '{}');
 let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') || [
-    { id: 'mom', name: 'Your mom', avatar: null, likedPosts: [], likedComments: [] },
-    { id: 'crush', name: 'Your crush', avatar: null, likedPosts: [], likedComments: [] },
-    { id: 'ex', name: 'Your ex', avatar: null, likedPosts: [], likedComments: [] },
-    { id: 'friend', name: 'Your friend', avatar: null, likedPosts: [], likedComments: [] }
+    { id: 'mom', name: 'Your mom', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'wholesome' },
+    { id: 'crush', name: 'Your crush', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'flirty' },
+    { id: 'ex', name: 'Your ex', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'salty' },
+    { id: 'friend', name: 'Your friend', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'chaotic' }
 ];
 let userLikes = JSON.parse(localStorage.getItem('feedtest_user_likes') || '{}');
 
@@ -57,18 +57,63 @@ function saveUserLikes() {
     localStorage.setItem('feedtest_user_likes', JSON.stringify(userLikes));
 }
 
-// Random likes simulation
-function simulateRandomLikes() {
+// Random likes + comments simulation
+function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
-        if (Math.random() < 0.15) {
+        // Higher like rate (40%)
+        if (Math.random() < 0.4) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!profile.likedPosts.includes(randomPost.id)) {
                 profile.likedPosts.push(randomPost.id);
             }
         }
+        // Chance to leave a comment
+        if (Math.random() < 0.25) {
+            const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
+            if (!postData[randomPost.id]) postData[randomPost.id] = { comments: [], hashtags: [] };
+            const commentText = generateComment(profile, randomPost);
+            const commentObj = { text: commentText, by: profile.id, name: profile.name };
+            postData[randomPost.id].comments.push(commentObj);
+            if (!profile.commentsMade) profile.commentsMade = [];
+            profile.commentsMade.push({ postId: randomPost.id, text: commentText });
+            localStorage.setItem('feedtest_posts', JSON.stringify(postData));
+        }
     });
     saveProfiles();
+    renderFeed();
+}
+
+function generateComment(profile, post) {
+    const type = post.type === 'video' ? 'video' : (post.isGif ? 'gif' : 'pic');
+    const templates = {
+        wholesome: [
+            `Love this ${type}! So cute ❤️`,
+            `Aww, this made my day`,
+            `Beautiful ${type}, honey`,
+            `Sending love on this one`
+        ],
+        flirty: [
+            `Okay wow, this ${type} is doing things to me`,
+            `You look good in this ${type}`,
+            `Save some for the rest of us 😉`,
+            `This ${type} is unfairly attractive`
+        ],
+        salty: [
+            `Still posting these ${type}s I see`,
+            `Cool ${type}. Whatever.`,
+            `Remember when you used to post better stuff`,
+            `This ${type} is... fine`
+        ],
+        chaotic: [
+            `LMAOOO this ${type} is unhinged`,
+            `I can't believe you posted this ${type}`,
+            `Absolute chaos, I love it`,
+            `This ${type} is going in the group chat`
+        ]
+    };
+    const list = templates[profile.personality] || templates.chaotic;
+    return list[Math.floor(Math.random() * list.length)];
 }
 
 // Upload
@@ -83,7 +128,7 @@ fileInput.onchange = (e) => {
     });
     renderFeed();
     fileInput.value = '';
-    setTimeout(simulateRandomLikes, 800);
+    setTimeout(simulateRandomActivity, 800);
 };
 
 shuffleBtn.onclick = () => {
@@ -157,7 +202,11 @@ function renderFeed() {
         const data = postData[item.id] || { comments: [], hashtags: [] };
         data.comments.forEach((c, idx) => {
             const p = document.createElement('p');
-            p.textContent = `💬 ${c}`;
+            if (typeof c === 'string') {
+                p.textContent = `💬 ${c}`;
+            } else {
+                p.textContent = `💬 ${c.name}: ${c.text}`;
+            }
             const commentLikers = profiles.filter(pr => pr.likedComments && pr.likedComments.includes(item.id + ':' + idx));
             if (commentLikers.length) {
                 p.textContent += ` (liked by ${commentLikers.map(pr => pr.name).join(', ')})`;
@@ -227,6 +276,8 @@ function renderProfiles() {
     profiles.forEach(p => {
         const card = document.createElement('div');
         card.className = 'profile-card';
+        card.style.cursor = 'pointer';
+        card.onclick = () => showProfileDetail(p);
 
         const avatar = document.createElement('img');
         avatar.src = p.avatar || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="100%" height="100%" fill="%23333"/><text x="50%" y="55%" fill="%23fff" font-size="20" text-anchor="middle" dy=".3em">?</text></svg>';
@@ -261,7 +312,7 @@ function renderProfiles() {
         const likedCount = document.createElement('div');
         likedCount.style.fontSize = '0.85em';
         likedCount.style.opacity = '0.8';
-        likedCount.textContent = `Liked ${p.likedPosts.length} posts`;
+        likedCount.textContent = `Liked ${p.likedPosts.length} posts • ${ (p.commentsMade||[]).length } comments`;
 
         info.appendChild(nameInput);
         info.appendChild(document.createElement('br'));
@@ -274,6 +325,45 @@ function renderProfiles() {
     });
 }
 
+function showProfileDetail(profile) {
+    profilesView.innerHTML = `<h2 style="text-align:center;color:#ff6b9d;">${profile.name}</h2>
+        <button id="backToProfiles" style="margin-bottom:15px;">← Back to Profiles</button>`;
+    document.getElementById('backToProfiles').onclick = renderProfiles;
+
+    const likedSection = document.createElement('div');
+    likedSection.innerHTML = '<h3>Liked Posts</h3>';
+    const likedPosts = mediaItems.filter(m => profile.likedPosts.includes(m.id));
+    if (likedPosts.length === 0) {
+        likedSection.innerHTML += '<p>No likes yet.</p>';
+    } else {
+        likedPosts.forEach(item => {
+            const mini = document.createElement('div');
+            mini.className = 'post';
+            mini.style.maxWidth = '300px';
+            const media = document.createElement(item.type === 'video' ? 'video' : 'img');
+            media.src = item.url;
+            media.style.maxHeight = '200px';
+            mini.appendChild(media);
+            likedSection.appendChild(mini);
+        });
+    }
+    profilesView.appendChild(likedSection);
+
+    const commentsSection = document.createElement('div');
+    commentsSection.innerHTML = '<h3>Comments Made</h3>';
+    const made = profile.commentsMade || [];
+    if (made.length === 0) {
+        commentsSection.innerHTML += '<p>No comments yet.</p>';
+    } else {
+        made.forEach(c => {
+            const p = document.createElement('p');
+            p.textContent = `💬 ${c.text}`;
+            commentsSection.appendChild(p);
+        });
+    }
+    profilesView.appendChild(commentsSection);
+}
+
 // Initial
 renderFeed();
-setInterval(simulateRandomLikes, 12000);
+setInterval(simulateRandomActivity, 8000); // more frequent activity
