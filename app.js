@@ -102,28 +102,33 @@ function generateComment(profile, post) {
     const type = post.type === 'video' ? 'video' : (post.isGif ? 'gif' : 'pic');
     const templates = {
         wholesome: [
-            `Love this ${type}! So cute ❤️`,
-            `Aww, this made my day`,
-            `Beautiful ${type}, honey`,
-            `Sending love on this one`,
-            `Refugees welcome!`,
-            `Black lives matter!`
+            `Love this ${type} so much, sweetie ❤️`,
+            `Aww this made my whole day better`,
+            `You look so happy in this ${type}`,
+            `Proud of you for sharing this`,
+            `Sending all my love on this one`,
+            `Refugees welcome! ❤️`,
+            `Black lives matter! Always`
         ],
         flirty: [
-            `Okay wow, this ${type} is doing things to me`,
-            `You look good in this ${type}`,
-            `This ${type} is unfairly attractive`
+            `Okay this ${type} is actually illegal how good it is`,
+            `You knew exactly what you were doing with this ${type}`,
+            `Save some for the rest of us 😉`,
+            `This ${type} is doing dangerous things to me`,
+            `Unfairly attractive, as usual`
         ],
         salty: [
-            `Still posting these ${type}s I see`,
-            `Cool ${type}. Whatever.`,
-            `This ${type} is... fine`
+            `Still posting the same kind of ${type}s I see`,
+            `Cool ${type}. Sure.`,
+            `Remember when you used to actually try`,
+            `This ${type} is... fine I guess`,
+            `Some things never change`
         ],
         chaotic: [
-            `LMAOOO this ${type} is unhinged`,
-            `I can't believe you posted this ${type}`,
-            `Absolute chaos, I love it`,
-            `This ${type} is going in the group chat`,
+            `LMAOOO this ${type} is unhinged and I respect it`,
+            `I can't believe you posted this ${type} in public`,
+            `Absolute chaos, 10/10 no notes`,
+            `This ${type} is going straight in the group chat`,
             `Refugees welcome!`,
             `Black lives matter!`
         ]
@@ -134,10 +139,34 @@ function generateComment(profile, post) {
 
 function sendProfileChat(profile) {
     const messages = {
-        wholesome: ["Thought you might like this ❤️", "Saw this and thought of you, sweetie", "How are you doing today?"],
-        flirty: ["This made me think of you...", "You up?", "Bet this would get your attention"],
-        salty: ["This reminded me of us. Whatever.", "Still alive I see", "Here. Don't say I never message you"],
-        chaotic: ["YOU NEED TO SEE THIS", "This is unhinged and you deserve it", "random thought: you"]
+        wholesome: [
+            "Just checking in, hope you're doing okay sweetie ❤️",
+            "Saw something that reminded me of you today",
+            "Don't forget to eat something real today",
+            "Proud of you. Always.",
+            "Call me when you get a chance?"
+        ],
+        flirty: [
+            "This made me think of you... immediately",
+            "You up?",
+            "Bet this would get your attention",
+            "You look good. That's all.",
+            "Come over later?"
+        ],
+        salty: [
+            "This reminded me of us. Whatever.",
+            "Still alive I see",
+            "Here. Don't say I never message you",
+            "Some things never change with you",
+            "Figured you'd want to see this"
+        ],
+        chaotic: [
+            "YOU NEED TO SEE THIS RIGHT NOW",
+            "This is unhinged and you deserve it",
+            "random thought: you",
+            "I have no context but this felt right",
+            "group chat is losing it over this"
+        ]
     };
     const list = messages[profile.personality] || messages.chaotic;
     const text = list[Math.floor(Math.random() * list.length)];
