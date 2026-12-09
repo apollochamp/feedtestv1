@@ -237,9 +237,10 @@ function renderFeed() {
         if (item.type === 'video') {
             media.controls = true;
             media.loop = true;
-            media.autoplay = true;
             media.muted = true;
             media.playsInline = true;
+            media.preload = 'metadata';
+            media.dataset.video = 'true';
         }
         if (item.isGif) media.loop = true;
         media.alt = item.name;
@@ -353,6 +354,25 @@ function renderFeed() {
         post.appendChild(commentsDiv);
         feed.appendChild(post);
     });
+
+    observeVideos();
+}
+
+let videoObserver = null;
+function observeVideos() {
+    if (videoObserver) videoObserver.disconnect();
+    videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target;
+            if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+                video.play().catch(() => {});
+            } else {
+                video.pause();
+            }
+        });
+    }, { threshold: 0.6, root: feed });
+
+    document.querySelectorAll('video[data-video]').forEach(v => videoObserver.observe(v));
 }
 
 function renderChatList() {
