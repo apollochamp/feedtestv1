@@ -136,15 +136,18 @@ let mediaItems = [];
 let currentIndex = 0;
 let postData = JSON.parse(localStorage.getItem('feedtest_posts') || '{}');
 let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') || [
-    { id: 'mom', name: 'Your mom', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'wholesome' },
-    { id: 'crush', name: 'Your crush', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'flirty' },
-    { id: 'ex', name: 'Your ex', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'salty' },
-    { id: 'friend', name: 'Your friend', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'chaotic' }
+    { id: 'mom', name: 'Your mom', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'wholesome' },
+    { id: 'crush', name: 'Your crush', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'flirty' },
+    { id: 'ex', name: 'Your ex', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'salty' },
+    { id: 'friend', name: 'Your friend', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'chaotic' }
 ];
 let userLikes = JSON.parse(localStorage.getItem('feedtest_user_likes') || '{}');
 let chats = JSON.parse(localStorage.getItem('feedtest_chats') || '{}');
 profiles.forEach(p => {
     if (!chats[p.id]) chats[p.id] = [];
+    if (p.likeCount === undefined) p.likeCount = 0;
+    if (!p.pinnedPost) p.pinnedPost = null;
+    if (!p.pinnedToday) p.pinnedToday = null;
 });
 
 function saveProfiles() {
@@ -166,12 +169,15 @@ chatsBtn.onclick = () => {
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
-        // Likes ~3x more often than comments
+        // Likes 3x more often than comments
         if (Math.random() < 0.45) {
-            const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
-            if (!profile.likedPosts.includes(randomPost.id)) {
-                profile.likedPosts.push(randomPost.id);
-            }
+            profile.likeCount = (profile.likeCount || 0) + 1;
+        }
+        // 75% chance to pin one post from today's feed
+        if (profile.pinnedToday !== getToday() && Math.random() < 0.75 && mediaItems.length > 0) {
+            const pinTarget = mediaItems[Math.floor(Math.random() * mediaItems.length)];
+            profile.pinnedPost = { id: pinTarget.id, name: pinTarget.name, type: pinTarget.type };
+            profile.pinnedToday = getToday();
         }
         if (Math.random() < 0.15) {
             sendProfileChat(profile);
@@ -346,7 +352,9 @@ clearBtn.onclick = () => {
         userLikes = {};
         chats = {};
         profiles.forEach(p => {
-            p.likedPosts = [];
+            p.likeCount = 0;
+            p.pinnedPost = null;
+            p.pinnedToday = null;
             p.likedComments = [];
             p.commentsMade = [];
             chats[p.id] = [];
@@ -452,23 +460,6 @@ function renderFeed() {
         }
     };
 
-    const likedBy = document.createElement('div');
-    likedBy.className = 'liked-by';
-    const likers = profiles.filter(p => p.likedPosts.includes(item.id));
-    if (likers.length > 0) {
-        likers.forEach(p => {
-            const span = document.createElement('span');
-            if (p.avatar) {
-                const img = document.createElement('img');
-                img.src = p.avatar;
-                span.appendChild(img);
-            }
-            span.appendChild(document.createTextNode(p.name));
-            likedBy.appendChild(span);
-        });
-        likedBy.insertBefore(document.createTextNode('Liked by '), likedBy.firstChild);
-    }
-
     const commentsDiv = document.createElement('div');
     commentsDiv.className = 'comments';
 
@@ -530,7 +521,6 @@ function renderFeed() {
     post.appendChild(media);
     post.appendChild(likeBtn);
     post.appendChild(forwardBtn);
-    if (likedBy.childNodes.length) post.appendChild(likedBy);
     post.appendChild(commentsDiv);
     feed.appendChild(post);
 
@@ -662,7 +652,7 @@ function renderProfiles() {
         const likedCount = document.createElement('div');
         likedCount.style.fontSize = '0.85em';
         likedCount.style.opacity = '0.8';
-        likedCount.textContent = `Liked ${p.likedPosts.length} posts • ${(p.commentsMade||[]).length} comments`;
+        likedCount.textContent = `Liked ${p.likeCount || 0} posts • ${(p.commentsMade||[]).length} comments`;
 
         info.appendChild(nameInput);
         info.appendChild(document.createElement('br'));
@@ -681,21 +671,22 @@ function showProfileDetail(profile) {
     document.getElementById('backToProfiles').onclick = renderProfiles;
 
     const likedSection = document.createElement('div');
-    likedSection.innerHTML = '<h3>Liked Posts</h3>';
-    const likedPosts = mediaItems.filter(m => profile.likedPosts.includes(m.id));
-    if (likedPosts.length === 0) {
-        likedSection.innerHTML += '<p>No likes yet.</p>';
+    likedSection.innerHTML = '<h3>Pinned Post</h3>';
+    if (profile.pinnedPost) {
+        const mini = document.createElement('div');
+        mini.className = 'post';
+        mini.style.maxWidth = '300px';
+        const media = document.createElement(profile.pinnedPost.type === 'video' ? 'video' : 'img');
+        const found = mediaItems.find(m => m.id === profile.pinnedPost.id);
+        if (found && found.url) media.src = found.url;
+        media.style.maxHeight = '200px';
+        mini.appendChild(media);
+        const label = document.createElement('p');
+        label.textContent = profile.pinnedPost.name || 'Pinned post';
+        mini.appendChild(label);
+        likedSection.appendChild(mini);
     } else {
-        likedPosts.forEach(item => {
-            const mini = document.createElement('div');
-            mini.className = 'post';
-            mini.style.maxWidth = '300px';
-            const media = document.createElement(item.type === 'video' ? 'video' : 'img');
-            media.src = item.url;
-            media.style.maxHeight = '200px';
-            mini.appendChild(media);
-            likedSection.appendChild(mini);
-        });
+        likedSection.innerHTML += '<p>No pin yet today.</p>';
     }
     profilesView.appendChild(likedSection);
 
