@@ -51,6 +51,9 @@ function renderFeed() {
         if (item.type === 'video') {
             media.controls = true;
             media.loop = true;
+            media.autoplay = true;
+            media.muted = true;      // required for autoplay in most browsers
+            media.playsInline = true;
         }
         media.alt = item.name;
 
