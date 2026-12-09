@@ -10,6 +10,8 @@ const profilesTab = document.getElementById('profilesTab');
 const scrollTopBtn = document.getElementById('scrollTopBtn');
 const chatsBtn = document.getElementById('chatsBtn');
 const chatsPanel = document.getElementById('chatsPanel');
+const folderBtn = document.getElementById('folderBtn');
+const folderInput = document.getElementById('folderInput');
 
 // Tabs
 feedTab.onclick = () => {
@@ -205,6 +207,31 @@ fileInput.onchange = (e) => {
     currentIndex = mediaItems.length - 1;
     renderFeed();
     fileInput.value = '';
+    setTimeout(simulateRandomActivity, 800);
+};
+
+folderBtn.onclick = () => folderInput.click();
+folderInput.onchange = (e) => {
+    const files = Array.from(e.target.files).filter(f => 
+        f.type.startsWith('image/') || f.type.startsWith('video/') || 
+        f.name.toLowerCase().endsWith('.gif') || f.name.toLowerCase().endsWith('.mp4') || f.name.toLowerCase().endsWith('.webm')
+    );
+    if (files.length === 0) {
+        alert('No media files found in that folder.');
+        return;
+    }
+    const shuffled = files.sort(() => Math.random() - 0.5);
+    const selected = shuffled.slice(0, 12);
+    selected.forEach(file => {
+        const url = URL.createObjectURL(file);
+        const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
+        const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
+        const type = isVideo ? 'video' : 'image';
+        mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
+    });
+    currentIndex = mediaItems.length - 1;
+    renderFeed();
+    folderInput.value = '';
     setTimeout(simulateRandomActivity, 800);
 };
 
