@@ -154,6 +154,24 @@ footer {
     display: block;
 }
 
+.liked-by {
+    font-size: 0.75em;
+    color: #ffb3d9;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.liked-by img {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #ff6b9d;
+}
+
 .profile-card {
     background: rgba(255,255,255,0.08);
     border-radius: 10px;
