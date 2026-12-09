@@ -190,6 +190,25 @@ function renderFeed() {
             renderFeed();
         };
 
+        const forwardBtn = document.createElement('button');
+        forwardBtn.className = 'like-btn';
+        forwardBtn.textContent = '↗️';
+        forwardBtn.title = 'Forward to profile';
+        forwardBtn.onclick = () => {
+            const profileId = prompt('Forward to which profile?\n' + profiles.map(p => p.id + ': ' + p.name).join('\n') + '\n\nType the id (mom, crush, ex, friend):');
+            const target = profiles.find(p => p.id === profileId);
+            if (target) {
+                chats[target.id].push({
+                    from: 'me',
+                    text: 'Forwarded a post',
+                    media: { url: item.url, type: item.type },
+                    time: Date.now()
+                });
+                saveChats();
+                alert('Sent to ' + target.name);
+            }
+        };
+
         const likedBy = document.createElement('div');
         likedBy.className = 'liked-by';
         const likers = profiles.filter(p => p.likedPosts.includes(item.id));
@@ -266,6 +285,7 @@ function renderFeed() {
 
         post.appendChild(media);
         post.appendChild(likeBtn);
+        post.appendChild(forwardBtn);
         if (likedBy.childNodes.length) post.appendChild(likedBy);
         post.appendChild(commentsDiv);
         feed.appendChild(post);
