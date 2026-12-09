@@ -35,14 +35,13 @@ scrollTopBtn.onclick = () => feed.scrollTo({ top: 0, behavior: 'smooth' });
 
 document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
-    if (e.key === 'ArrowDown' || e.key === 'PageDown') feed.scrollBy({ top: 300, behavior: 'smooth' });
-    else if (e.key === 'ArrowUp' || e.key === 'PageUp') feed.scrollBy({ top: -300, behavior: 'smooth' });
-    else if (e.key === 'Home') feed.scrollTo({ top: 0, behavior: 'smooth' });
-    else if (e.key === 'End') feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { currentIndex++; renderFeed(); }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') { currentIndex--; renderFeed(); }
 });
 
 // Data
 let mediaItems = [];
+let currentIndex = 0;
 let postData = JSON.parse(localStorage.getItem('feedtest_posts') || '{}');
 let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') || [
     { id: 'mom', name: 'Your mom', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'wholesome' },
@@ -190,6 +189,7 @@ fileInput.onchange = (e) => {
         const type = isVideo ? 'video' : 'image';
         mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
     });
+    currentIndex = mediaItems.length - 1;
     renderFeed();
     fileInput.value = '';
     setTimeout(simulateRandomActivity, 800);
@@ -197,12 +197,14 @@ fileInput.onchange = (e) => {
 
 shuffleBtn.onclick = () => {
     mediaItems = mediaItems.sort(() => Math.random() - 0.5);
+    currentIndex = 0;
     renderFeed();
 };
 
 clearBtn.onclick = () => {
     if (confirm('Clear all media, comments, likes, and chats?')) {
         mediaItems = [];
+        currentIndex = 0;
         postData = {};
         userLikes = {};
         chats = {};
@@ -227,152 +229,165 @@ function renderFeed() {
         feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media to start the feed! 📸</p></div>';
         return;
     }
-    mediaItems.forEach(item => {
-        const post = document.createElement('div');
-        post.className = 'post';
-        post.dataset.id = item.id;
+    if (currentIndex >= mediaItems.length) currentIndex = 0;
+    if (currentIndex < 0) currentIndex = mediaItems.length - 1;
 
-        const media = document.createElement(item.type === 'video' ? 'video' : 'img');
-        media.src = item.url;
-        if (item.type === 'video') {
-            media.controls = true;
-            media.loop = true;
-            media.muted = true;
-            media.playsInline = true;
-            media.preload = 'metadata';
-            media.dataset.video = 'true';
-        }
-        if (item.isGif) media.loop = true;
-        media.alt = item.name;
+    const item = mediaItems[currentIndex];
+    const post = document.createElement('div');
+    post.className = 'post';
+    post.style.minHeight = '80vh';
+    post.dataset.id = item.id;
 
-        const likeBtn = document.createElement('button');
-        likeBtn.className = 'like-btn' + (userLikes[item.id] ? ' liked' : '');
-        likeBtn.textContent = userLikes[item.id] ? '❤️' : '🤍';
-        likeBtn.onclick = () => {
-            userLikes[item.id] = !userLikes[item.id];
-            saveUserLikes();
-            renderFeed();
-        };
+    const media = document.createElement(item.type === 'video' ? 'video' : 'img');
+    media.src = item.url;
+    if (item.type === 'video') {
+        media.controls = true;
+        media.loop = true;
+        media.muted = true;
+        media.playsInline = true;
+        media.autoplay = true;
+        media.preload = 'auto';
+    }
+    if (item.isGif) media.loop = true;
+    media.style.maxHeight = '70vh';
+    media.alt = item.name;
 
-        const forwardBtn = document.createElement('button');
-        forwardBtn.className = 'like-btn';
-        forwardBtn.textContent = '↗️';
-        forwardBtn.title = 'Forward to profile';
-        forwardBtn.onclick = () => {
-            const profileId = prompt('Forward to which profile?\n' + profiles.map(p => p.id + ': ' + p.name).join('\n') + '\n\nType the id (mom, crush, ex, friend):');
-            const target = profiles.find(p => p.id === profileId);
-            if (target) {
-                chats[target.id].push({
-                    from: 'me',
-                    text: 'Forwarded a post',
-                    media: { url: item.url, type: item.type },
-                    time: Date.now()
-                });
-                saveChats();
-                alert('Sent to ' + target.name);
-            }
-        };
+    const nav = document.createElement('div');
+    nav.style.textAlign = 'center';
+    nav.style.margin = '10px 0';
+    const prevBtn = document.createElement('button');
+    prevBtn.textContent = '↑ Previous';
+    prevBtn.onclick = () => { currentIndex--; renderFeed(); };
+    const nextBtn = document.createElement('button');
+    nextBtn.textContent = '↓ Next';
+    nextBtn.onclick = () => { currentIndex++; renderFeed(); };
+    const counter = document.createElement('span');
+    counter.textContent = `  ${currentIndex + 1} / ${mediaItems.length}  `;
+    nav.appendChild(prevBtn);
+    nav.appendChild(counter);
+    nav.appendChild(nextBtn);
 
-        const likedBy = document.createElement('div');
-        likedBy.className = 'liked-by';
-        const likers = profiles.filter(p => p.likedPosts.includes(item.id));
-        if (likers.length > 0) {
-            likers.forEach(p => {
-                const span = document.createElement('span');
-                if (p.avatar) {
-                    const img = document.createElement('img');
-                    img.src = p.avatar;
-                    span.appendChild(img);
-                }
-                span.appendChild(document.createTextNode(p.name));
-                likedBy.appendChild(span);
+    const likeBtn = document.createElement('button');
+    likeBtn.className = 'like-btn' + (userLikes[item.id] ? ' liked' : '');
+    likeBtn.textContent = userLikes[item.id] ? '❤️' : '🤍';
+    likeBtn.onclick = () => {
+        userLikes[item.id] = !userLikes[item.id];
+        saveUserLikes();
+        renderFeed();
+    };
+
+    const forwardBtn = document.createElement('button');
+    forwardBtn.className = 'like-btn';
+    forwardBtn.textContent = '↗️';
+    forwardBtn.title = 'Forward to profile';
+    forwardBtn.onclick = () => {
+        const profileId = prompt('Forward to which profile?\n' + profiles.map(p => p.id + ': ' + p.name).join('\n') + '\n\nType the id (mom, crush, ex, friend):');
+        const target = profiles.find(p => p.id === profileId);
+        if (target) {
+            chats[target.id].push({
+                from: 'me',
+                text: 'Forwarded a post',
+                media: { url: item.url, type: item.type },
+                time: Date.now()
             });
-            likedBy.insertBefore(document.createTextNode('Liked by '), likedBy.firstChild);
+            saveChats();
+            alert('Sent to ' + target.name);
         }
+    };
 
-        const commentsDiv = document.createElement('div');
-        commentsDiv.className = 'comments';
-
-        const commentList = document.createElement('div');
-        commentList.className = 'comment-list';
-        const data = postData[item.id] || { comments: [], hashtags: [] };
-        data.comments.forEach((c, idx) => {
-            const p = document.createElement('p');
-            if (typeof c === 'string') {
-                p.textContent = `💬 ${c}`;
-            } else {
-                p.textContent = `💬 ${c.name}: ${c.text}`;
+    const likedBy = document.createElement('div');
+    likedBy.className = 'liked-by';
+    const likers = profiles.filter(p => p.likedPosts.includes(item.id));
+    if (likers.length > 0) {
+        likers.forEach(p => {
+            const span = document.createElement('span');
+            if (p.avatar) {
+                const img = document.createElement('img');
+                img.src = p.avatar;
+                span.appendChild(img);
             }
-            commentList.appendChild(p);
+            span.appendChild(document.createTextNode(p.name));
+            likedBy.appendChild(span);
         });
+        likedBy.insertBefore(document.createTextNode('Liked by '), likedBy.firstChild);
+    }
 
-        const tags = document.createElement('div');
-        tags.className = 'tags';
-        tags.textContent = data.hashtags.map(h => `#${h}`).join(' ');
+    const commentsDiv = document.createElement('div');
+    commentsDiv.className = 'comments';
 
-        const commentInput = document.createElement('input');
-        commentInput.className = 'comment-input';
-        commentInput.placeholder = 'Add a comment...';
-        commentInput.onkeypress = (e) => {
-            if (e.key === 'Enter' && commentInput.value.trim()) {
-                if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
-                postData[item.id].comments.push(commentInput.value.trim());
-                localStorage.setItem('feedtest_posts', JSON.stringify(postData));
-                commentInput.value = '';
-                renderFeed();
-            }
-        };
-
-        const hashtagInput = document.createElement('input');
-        hashtagInput.className = 'hashtag-input';
-        hashtagInput.placeholder = 'Add hashtag (no #)';
-        const tagBtn = document.createElement('button');
-        tagBtn.textContent = 'Tag';
-        tagBtn.onclick = () => {
-            const tag = hashtagInput.value.trim().replace('#', '');
-            if (tag) {
-                if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
-                if (!postData[item.id].hashtags.includes(tag)) {
-                    postData[item.id].hashtags.push(tag);
-                    localStorage.setItem('feedtest_posts', JSON.stringify(postData));
-                    hashtagInput.value = '';
-                    renderFeed();
-                }
-            }
-        };
-
-        commentsDiv.appendChild(commentList);
-        commentsDiv.appendChild(tags);
-        commentsDiv.appendChild(commentInput);
-        commentsDiv.appendChild(hashtagInput);
-        commentsDiv.appendChild(tagBtn);
-
-        post.appendChild(media);
-        post.appendChild(likeBtn);
-        post.appendChild(forwardBtn);
-        if (likedBy.childNodes.length) post.appendChild(likedBy);
-        post.appendChild(commentsDiv);
-        feed.appendChild(post);
+    const commentList = document.createElement('div');
+    commentList.className = 'comment-list';
+    const data = postData[item.id] || { comments: [], hashtags: [] };
+    data.comments.forEach((c) => {
+        const p = document.createElement('p');
+        if (typeof c === 'string') {
+            p.textContent = `💬 ${c}`;
+        } else {
+            p.textContent = `💬 ${c.name}: ${c.text}`;
+        }
+        commentList.appendChild(p);
     });
 
-    observeVideos();
-}
+    const tags = document.createElement('div');
+    tags.className = 'tags';
+    tags.textContent = data.hashtags.map(h => `#${h}`).join(' ');
 
-let videoObserver = null;
-function observeVideos() {
-    if (videoObserver) videoObserver.disconnect();
-    videoObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            const video = entry.target;
-            if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
-                video.play().catch(() => {});
-            } else {
-                video.pause();
+    const commentInput = document.createElement('input');
+    commentInput.className = 'comment-input';
+    commentInput.placeholder = 'Add a comment...';
+    commentInput.onkeypress = (e) => {
+        if (e.key === 'Enter' && commentInput.value.trim()) {
+            if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
+            postData[item.id].comments.push(commentInput.value.trim());
+            localStorage.setItem('feedtest_posts', JSON.stringify(postData));
+            commentInput.value = '';
+            renderFeed();
+        }
+    };
+
+    const hashtagInput = document.createElement('input');
+    hashtagInput.className = 'hashtag-input';
+    hashtagInput.placeholder = 'Add hashtag (no #)';
+    const tagBtn = document.createElement('button');
+    tagBtn.textContent = 'Tag';
+    tagBtn.onclick = () => {
+        const tag = hashtagInput.value.trim().replace('#', '');
+        if (tag) {
+            if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
+            if (!postData[item.id].hashtags.includes(tag)) {
+                postData[item.id].hashtags.push(tag);
+                localStorage.setItem('feedtest_posts', JSON.stringify(postData));
+                hashtagInput.value = '';
+                renderFeed();
             }
-        });
-    }, { threshold: 0.6, root: feed });
+        }
+    };
 
-    document.querySelectorAll('video[data-video]').forEach(v => videoObserver.observe(v));
+    commentsDiv.appendChild(commentList);
+    commentsDiv.appendChild(tags);
+    commentsDiv.appendChild(commentInput);
+    commentsDiv.appendChild(hashtagInput);
+    commentsDiv.appendChild(tagBtn);
+
+    post.appendChild(nav);
+    post.appendChild(media);
+    post.appendChild(likeBtn);
+    post.appendChild(forwardBtn);
+    if (likedBy.childNodes.length) post.appendChild(likedBy);
+    post.appendChild(commentsDiv);
+    feed.appendChild(post);
+
+    // swipe support
+    let touchStartY = 0;
+    post.addEventListener('touchstart', (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
+    post.addEventListener('touchend', (e) => {
+        const diff = touchStartY - e.changedTouches[0].clientY;
+        if (Math.abs(diff) > 50) {
+            if (diff > 0) currentIndex++;
+            else currentIndex--;
+            renderFeed();
+        }
+    });
 }
 
 function renderChatList() {
