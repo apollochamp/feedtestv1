@@ -121,8 +121,16 @@ liveFolderBtn.onclick = async () => {
             return;
         }
         liveMode = true;
+        const folderName = liveDirHandle.name.toLowerCase().replace(/\s+/g, '');
+        const autoTags = [];
+        if (folderName.includes('motherly')) autoTags.push('motherly');
+        if (folderName.includes('genz')) autoTags.push('genz');
+        if (folderName.includes('prowhite')) autoTags.push('prowhite');
+        if (folderName.includes('antiwhite')) autoTags.push('antiwhite');
+        if (folderName.includes('meme')) autoTags.push('meme');
+
         liveFiles.forEach((f, i) => {
-            dailyPool.push({
+            const item = {
                 id: 'live-' + Date.now() + i,
                 name: f.name,
                 type: f.type,
@@ -130,10 +138,18 @@ liveFolderBtn.onclick = async () => {
                 handle: f.handle,
                 url: null,
                 level: 'safe'
-            });
+            };
+            dailyPool.push(item);
+            if (autoTags.length) {
+                if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
+                autoTags.forEach(t => {
+                    if (!postData[item.id].hashtags.includes(t)) postData[item.id].hashtags.push(t);
+                });
+            }
         });
+        localStorage.setItem('feedtest_posts', JSON.stringify(postData));
         refreshDailyFeed();
-        alert('Live folder added to the daily pool (tagged Safe).');
+        alert('Live folder added (auto-tagged if name matches).');
     } catch (e) {
         if (e.name !== 'AbortError') console.error(e);
     }
@@ -213,9 +229,9 @@ function getHashtagBonus(profile, post) {
     const tags = (postData[post.id]?.hashtags || []).map(t => t.toLowerCase());
     let bonus = 0;
     if (tags.includes('motherly') && profile.id === 'mom') bonus += 0.4;
-    if (tags.includes('gen z') && ['crush', 'ex', 'friend'].includes(profile.id)) bonus += 0.35;
-    if (tags.includes('pro white') && ['mom', 'crush'].includes(profile.id) && profile.corruption < 50) bonus += 0.4;
-    if (tags.includes('anti white') && profile.id === 'ex') bonus += 0.45;
+    if (tags.includes('genz') && ['crush', 'ex', 'friend'].includes(profile.id)) bonus += 0.35;
+    if (tags.includes('prowhite') && ['mom', 'crush'].includes(profile.id) && profile.corruption < 50) bonus += 0.4;
+    if (tags.includes('antiwhite') && profile.id === 'ex') bonus += 0.45;
     if (tags.includes('meme') && ['friend', 'mom'].includes(profile.id)) bonus += 0.35;
     return bonus;
 }
@@ -318,6 +334,14 @@ folderInput.onchange = (e) => {
         alert('No media files found in that folder.');
         return;
     }
+    const folderName = (files[0].webkitRelativePath || '').split('/')[0].toLowerCase().replace(/\s+/g, '');
+    const autoTags = [];
+    if (folderName.includes('motherly')) autoTags.push('motherly');
+    if (folderName.includes('genz')) autoTags.push('genz');
+    if (folderName.includes('prowhite')) autoTags.push('prowhite');
+    if (folderName.includes('antiwhite')) autoTags.push('antiwhite');
+    if (folderName.includes('meme')) autoTags.push('meme');
+
     const shuffled = files.sort(() => Math.random() - 0.5);
     const selected = shuffled.slice(0, 12);
     selected.forEach(file => {
@@ -325,8 +349,16 @@ folderInput.onchange = (e) => {
         const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
         const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
         const type = isVideo ? 'video' : 'image';
-        dailyPool.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif, level: 'safe' });
+        const item = { url, type, name: file.name, id: Date.now() + Math.random(), isGif, level: 'safe' };
+        dailyPool.push(item);
+        if (autoTags.length) {
+            if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
+            autoTags.forEach(t => {
+                if (!postData[item.id].hashtags.includes(t)) postData[item.id].hashtags.push(t);
+            });
+        }
     });
+    localStorage.setItem('feedtest_posts', JSON.stringify(postData));
     liveMode = false;
     refreshDailyFeed();
     folderInput.value = '';
@@ -514,7 +546,7 @@ function renderFeed() {
     hashtagInput.placeholder = 'Add hashtag or pick below';
     const tagBtn = document.createElement('button');
     tagBtn.textContent = 'Tag';
-    const presetTags = ['motherly', 'gen z', 'pro white', 'anti white', 'meme'];
+    const presetTags = ['motherly', 'genz', 'prowhite', 'antiwhite', 'meme'];
     const tagOptions = document.createElement('div');
     tagOptions.style.fontSize = '0.8em';
     tagOptions.style.margin = '4px 0';
