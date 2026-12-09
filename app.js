@@ -28,6 +28,7 @@ let dailyPool = [];
 let currentDay = localStorage.getItem('feedtest_day') || '';
 let dailySelection = JSON.parse(localStorage.getItem('feedtest_daily') || '[]');
 let feedCorruption = parseInt(localStorage.getItem('feedtest_feed_corruption') || '0');
+let feedStarted = localStorage.getItem('feedtest_started') === 'true';
 
 function getToday() {
     return new Date().toISOString().slice(0, 10);
@@ -67,6 +68,11 @@ function buildDailySelection() {
 }
 
 function refreshDailyFeed() {
+    if (!feedStarted) {
+        mediaItems = [];
+        renderFeed();
+        return;
+    }
     const today = getToday();
     if (today !== currentDay || dailySelection.length === 0) {
         currentDay = today;
@@ -152,7 +158,7 @@ liveFolderBtn.onclick = async () => {
             }
         });
         localStorage.setItem('feedtest_posts', JSON.stringify(postData));
-        refreshDailyFeed();
+        if (feedStarted) refreshDailyFeed();
         alert('Live folder added (auto-tagged if name matches).');
     } catch (e) {
         if (e.name !== 'AbortError') console.error(e);
@@ -323,7 +329,7 @@ fileInput.onchange = (e) => {
         dailyPool.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif, level });
     });
     liveMode = false;
-    refreshDailyFeed();
+    if (feedStarted) refreshDailyFeed();
     fileInput.value = '';
     setTimeout(simulateRandomActivity, 800);
 };
@@ -368,12 +374,14 @@ folderInput.onchange = (e) => {
     });
     localStorage.setItem('feedtest_posts', JSON.stringify(postData));
     liveMode = false;
-    refreshDailyFeed();
+    if (feedStarted) refreshDailyFeed();
     folderInput.value = '';
     setTimeout(simulateRandomActivity, 800);
 };
 
 nextDayBtn.onclick = () => {
+    feedStarted = true;
+    localStorage.setItem('feedtest_started', 'true');
     currentDay = '';
     localStorage.removeItem('feedtest_day');
     dailySelection = [];
@@ -401,7 +409,9 @@ clearBtn.onclick = () => {
         userLikes = {};
         chats = {};
         feedCorruption = 0;
+        feedStarted = false;
         localStorage.setItem('feedtest_feed_corruption', '0');
+        localStorage.removeItem('feedtest_started');
         updateCorruptionDisplay();
         profiles.forEach(p => {
             p.likeCount = 0;
@@ -426,7 +436,7 @@ function renderFeed() {
     feed.innerHTML = '';
     updateCorruptionDisplay();
     if (mediaItems.length === 0) {
-        feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media or open a folder to start today\'s feed! 📸</p></div>';
+        feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload your media first, then click Next Day to start the feed! 📸</p></div>';
         return;
     }
     if (currentIndex >= mediaItems.length) currentIndex = 0;
@@ -792,5 +802,6 @@ function showProfileDetail(profile) {
 }
 
 // Initial
-refreshDailyFeed();
+if (feedStarted) refreshDailyFeed();
+else renderFeed();
 setInterval(simulateRandomActivity, 15000);
