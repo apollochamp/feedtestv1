@@ -24,7 +24,6 @@ let dailyPool = [];
 let currentDay = localStorage.getItem('feedtest_day') || '';
 let dailySelection = JSON.parse(localStorage.getItem('feedtest_daily') || '[]');
 let feedCorruption = parseInt(localStorage.getItem('feedtest_feed_corruption') || '0');
-let userCorruption = parseInt(localStorage.getItem('feedtest_user_corruption') || '0');
 
 function getToday() {
     return new Date().toISOString().slice(0, 10);
@@ -38,7 +37,7 @@ function updateCorruptionDisplay() {
         meter.style.cssText = 'text-align:center;padding:6px;background:rgba(0,0,0,0.6);font-size:0.9em;';
         feed.parentNode.insertBefore(meter, feed);
     }
-    meter.innerHTML = `Feed Corruption: ${feedCorruption}/100 &nbsp;|&nbsp; Your Corruption: ${userCorruption}/100`;
+    meter.textContent = `Feed Corruption: ${feedCorruption}/100`;
 }
 updateCorruptionDisplay();
 
@@ -330,7 +329,7 @@ shuffleBtn.onclick = () => {
 };
 
 clearBtn.onclick = () => {
-    if (confirm('Clear all media, comments, likes, and chats?')) {
+    if (confirm('Clear all media, comments, likes, chats, and corruption?')) {
         mediaItems.forEach(item => {
             if (item.url && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
         });
@@ -342,9 +341,7 @@ clearBtn.onclick = () => {
         postData = {};
         userLikes = {};
         chats = {};
-        userCorruption = 0;
         feedCorruption = 0;
-        localStorage.setItem('feedtest_user_corruption', '0');
         localStorage.setItem('feedtest_feed_corruption', '0');
         updateCorruptionDisplay();
         profiles.forEach(p => {
@@ -440,13 +437,10 @@ function renderFeed() {
         userLikes[item.id] = !userLikes[item.id];
         saveUserLikes();
         if (item.level === 'extreme') {
-            userCorruption = Math.min(100, userCorruption + 2);
             feedCorruption = Math.min(100, feedCorruption + 1);
         } else if (item.level === 'edgy') {
-            userCorruption = Math.min(100, userCorruption + 1);
             feedCorruption = Math.min(100, feedCorruption + 0.5);
         }
-        localStorage.setItem('feedtest_user_corruption', userCorruption);
         localStorage.setItem('feedtest_feed_corruption', feedCorruption);
         updateCorruptionDisplay();
         renderFeed();
