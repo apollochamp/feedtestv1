@@ -14,6 +14,9 @@ const chatsBtn = document.getElementById('chatsBtn');
 const chatsPanel = document.getElementById('chatsPanel');
 const folderBtn = document.getElementById('folderBtn');
 const folderInput = document.getElementById('folderInput');
+const folderSafeBtn = document.getElementById('folderSafeBtn');
+const folderEdgyBtn = document.getElementById('folderEdgyBtn');
+const folderExtremeBtn = document.getElementById('folderExtremeBtn');
 const liveFolderBtn = document.getElementById('liveFolderBtn');
 const cleanupBtn = document.getElementById('cleanupBtn');
 
@@ -324,8 +327,12 @@ fileInput.onchange = (e) => {
     setTimeout(simulateRandomActivity, 800);
 };
 
-folderBtn.onclick = () => folderInput.click();
+folderSafeBtn.onclick = () => { folderInput.dataset.level = 'safe'; folderInput.click(); };
+folderEdgyBtn.onclick = () => { folderInput.dataset.level = 'edgy'; folderInput.click(); };
+folderExtremeBtn.onclick = () => { folderInput.dataset.level = 'extreme'; folderInput.click(); };
+folderBtn.onclick = () => { folderInput.dataset.level = 'safe'; folderInput.click(); };
 folderInput.onchange = (e) => {
+    const level = folderInput.dataset.level || 'safe';
     const files = Array.from(e.target.files).filter(f => 
         f.type.startsWith('image/') || f.type.startsWith('video/') || 
         f.name.toLowerCase().endsWith('.gif') || f.name.toLowerCase().endsWith('.mp4') || f.name.toLowerCase().endsWith('.webm')
@@ -349,7 +356,7 @@ folderInput.onchange = (e) => {
         const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
         const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
         const type = isVideo ? 'video' : 'image';
-        const item = { url, type, name: file.name, id: Date.now() + Math.random(), isGif, level: 'safe' };
+        const item = { url, type, name: file.name, id: Date.now() + Math.random(), isGif, level };
         dailyPool.push(item);
         if (autoTags.length) {
             if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
