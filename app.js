@@ -172,11 +172,23 @@ shuffleBtn.onclick = () => {
 };
 
 clearBtn.onclick = () => {
-    if (confirm('Clear all media and comments?')) {
+    if (confirm('Clear all media, comments, likes, and chats?')) {
         mediaItems = [];
         postData = {};
+        userLikes = {};
+        chats = {};
+        profiles.forEach(p => {
+            p.likedPosts = [];
+            p.likedComments = [];
+            p.commentsMade = [];
+            chats[p.id] = [];
+        });
         localStorage.removeItem('feedtest_posts');
+        localStorage.removeItem('feedtest_user_likes');
+        localStorage.removeItem('feedtest_chats');
+        localStorage.removeItem('feedtest_profiles');
         renderFeed();
+        if (chatsPanel.style.display === 'flex') renderChatList();
     }
 };
 
