@@ -18,16 +18,48 @@ const cleanupBtn = document.getElementById('cleanupBtn');
 let liveDirHandle = null;
 let liveFiles = [];
 let liveMode = false;
+let dailyPool = [];
+let currentDay = localStorage.getItem('feedtest_day') || '';
+let dailySelection = JSON.parse(localStorage.getItem('feedtest_daily') || '[]');
+
+function getToday() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+function refreshDailyFeed() {
+    const today = getToday();
+    if (today !== currentDay || dailySelection.length === 0) {
+        currentDay = today;
+        localStorage.setItem('feedtest_day', today);
+        if (dailyPool.length === 0) {
+            mediaItems = [];
+            renderFeed();
+            return;
+        }
+        const shuffled = [...dailyPool].sort(() => Math.random() - 0.5);
+        dailySelection = shuffled.slice(0, 12);
+        localStorage.setItem('feedtest_daily', JSON.stringify(dailySelection.map(d => ({ id: d.id, name: d.name, type: d.type, isGif: d.isGif }))));
+        mediaItems = dailySelection;
+        currentIndex = 0;
+        renderFeed();
+        alert('New day! 12 posts loaded for today.');
+    } else {
+        mediaItems = dailySelection;
+        currentIndex = 0;
+        renderFeed();
+    }
+}
 
 cleanupBtn.onclick = () => {
     mediaItems.forEach(item => {
-        if (item.url && item.url.startsWith('blob:')) {
-            URL.revokeObjectURL(item.url);
-        }
+        if (item.url && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
     });
     mediaItems = [];
+    dailyPool = [];
+    dailySelection = [];
     currentIndex = 0;
     liveMode = false;
+    localStorage.removeItem('feedtest_daily');
     renderFeed();
     alert('Memory freed. Upload or open a folder again to continue.');
 };
@@ -53,19 +85,19 @@ liveFolderBtn.onclick = async () => {
             alert('No media files found in that folder.');
             return;
         }
-        liveFiles = liveFiles.sort(() => Math.random() - 0.5).slice(0, 24);
         liveMode = true;
-        mediaItems = liveFiles.map((f, i) => ({
-            id: 'live-' + i,
-            name: f.name,
-            type: f.type,
-            isGif: f.isGif,
-            handle: f.handle,
-            url: null
-        }));
-        currentIndex = 0;
-        renderFeed();
-        alert(`Live folder ready with ${mediaItems.length} files. They load only when viewed.`);
+        liveFiles.forEach((f, i) => {
+            dailyPool.push({
+                id: 'live-' + Date.now() + i,
+                name: f.name,
+                type: f.type,
+                isGif: f.isGif,
+                handle: f.handle,
+                url: null
+            });
+        });
+        refreshDailyFeed();
+        alert('Live folder added to the daily pool.');
     } catch (e) {
         if (e.name !== 'AbortError') console.error(e);
     }
@@ -134,7 +166,8 @@ chatsBtn.onclick = () => {
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
-        if (Math.random() < 0.4) {
+        // Likes ~3x more often than comments
+        if (Math.random() < 0.45) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!profile.likedPosts.includes(randomPost.id)) {
                 profile.likedPosts.push(randomPost.id);
@@ -143,12 +176,11 @@ function simulateRandomActivity() {
         if (Math.random() < 0.15) {
             sendProfileChat(profile);
         }
-        if (Math.random() < 0.2) {
+        if (Math.random() < 0.15) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!postData[randomPost.id]) postData[randomPost.id] = { comments: [], hashtags: [] };
             const commentText = generateComment(profile, randomPost);
-            const commentObj = { text: commentText, by: profile.id, name: profile.name };
-            postData[randomPost.id].comments.push(commentObj);
+            postData[randomPost.id].comments.push({ text: commentText, by: profile.id, name: profile.name });
             if (!profile.commentsMade) profile.commentsMade = [];
             profile.commentsMade.push({ postId: randomPost.id, text: commentText });
             localStorage.setItem('feedtest_posts', JSON.stringify(postData));
@@ -260,11 +292,11 @@ fileInput.onchange = (e) => {
         const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
         const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
         const type = isVideo ? 'video' : 'image';
-        mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
+        const item = { url, type, name: file.name, id: Date.now() + Math.random(), isGif };
+        dailyPool.push(item);
     });
-    currentIndex = mediaItems.length - 1;
     liveMode = false;
-    renderFeed();
+    refreshDailyFeed();
     fileInput.value = '';
     setTimeout(simulateRandomActivity, 800);
 };
@@ -286,11 +318,10 @@ folderInput.onchange = (e) => {
         const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
         const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
         const type = isVideo ? 'video' : 'image';
-        mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
+        dailyPool.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
     });
-    currentIndex = mediaItems.length - 1;
     liveMode = false;
-    renderFeed();
+    refreshDailyFeed();
     folderInput.value = '';
     setTimeout(simulateRandomActivity, 800);
 };
@@ -307,6 +338,8 @@ clearBtn.onclick = () => {
             if (item.url && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
         });
         mediaItems = [];
+        dailyPool = [];
+        dailySelection = [];
         currentIndex = 0;
         liveMode = false;
         postData = {};
@@ -322,6 +355,8 @@ clearBtn.onclick = () => {
         localStorage.removeItem('feedtest_user_likes');
         localStorage.removeItem('feedtest_chats');
         localStorage.removeItem('feedtest_profiles');
+        localStorage.removeItem('feedtest_daily');
+        localStorage.removeItem('feedtest_day');
         renderFeed();
         if (chatsPanel.style.display === 'flex') renderChatList();
     }
@@ -330,7 +365,7 @@ clearBtn.onclick = () => {
 function renderFeed() {
     feed.innerHTML = '';
     if (mediaItems.length === 0) {
-        feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media to start the feed! 📸</p></div>';
+        feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media or open a folder to start today\'s feed! 📸</p></div>';
         return;
     }
     if (currentIndex >= mediaItems.length) currentIndex = 0;
@@ -338,7 +373,6 @@ function renderFeed() {
 
     const item = mediaItems[currentIndex];
 
-    // Revoke previous live URL to free memory
     if (liveMode) {
         mediaItems.forEach((m, idx) => {
             if (idx !== currentIndex && m.url) {
@@ -500,7 +534,6 @@ function renderFeed() {
     post.appendChild(commentsDiv);
     feed.appendChild(post);
 
-    // swipe support
     let touchStartY = 0;
     post.addEventListener('touchstart', (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
     post.addEventListener('touchend', (e) => {
@@ -682,5 +715,5 @@ function showProfileDetail(profile) {
 }
 
 // Initial
-renderFeed();
+refreshDailyFeed();
 setInterval(simulateRandomActivity, 15000);
