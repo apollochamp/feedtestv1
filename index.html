@@ -11,6 +11,10 @@
         <header>
             <h1>🌀 FeedTest v1</h1>
             <p>Upload your pics, gifs & videos. Scroll a random feed. Comment & tag!</p>
+            <div class="nav-tabs">
+                <button id="feedTab" class="tab active">Feed</button>
+                <button id="profilesTab" class="tab">Profiles</button>
+            </div>
             <div class="controls">
                 <input type="file" id="fileInput" multiple accept="image/*,video/*,.gif" />
                 <button id="uploadBtn">Upload Media</button>
@@ -19,6 +23,7 @@
             </div>
         </header>
         <main id="feed"></main>
+        <main id="profiles" style="display:none;"></main>
         <button id="scrollTopBtn" title="Scroll to top">↑</button>
         <footer>
             <p>Edit background.png in the repo to change the vibe. Runs in any browser & itch.io!</p>

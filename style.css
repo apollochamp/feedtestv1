@@ -168,3 +168,86 @@ footer {
 #feed::-webkit-scrollbar-thumb:hover {
     background: #ff4d88;
 }
+
+.nav-tabs {
+    margin: 10px 0;
+}
+
+.tab {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid #ff6b9d;
+    color: #fff;
+    padding: 8px 20px;
+    margin: 0 5px;
+    border-radius: 20px;
+    cursor: pointer;
+}
+
+.tab.active {
+    background: #ff6b9d;
+}
+
+.like-btn {
+    background: none;
+    border: none;
+    font-size: 1.4em;
+    cursor: pointer;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+.like-btn.liked {
+    color: #ff4d88;
+}
+
+.liked-by {
+    font-size: 0.85em;
+    color: #ffb3d9;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.liked-by img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #ff6b9d;
+}
+
+.profile-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 15px;
+    margin: 12px 0;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.profile-card img {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #ff6b9d;
+}
+
+.profile-info input {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid #ff6b9d;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin: 4px 0;
+    width: 180px;
+}
+
+#profiles {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 20px 20px;
+}
