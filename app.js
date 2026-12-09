@@ -114,7 +114,9 @@ function generateComment(profile, post) {
             `You knew exactly what you were doing with this ${type}`,
             `Save some for the rest of us 😉`,
             `This ${type} is doing dangerous things to me`,
-            `Unfairly attractive, as usual`
+            `Unfairly attractive, as usual`,
+            `i need a black boyfriend...`,
+            `i need a foreign boyfriend...`
         ],
         salty: [
             `Still posting the same kind of ${type}s I see`,
@@ -129,7 +131,12 @@ function generateComment(profile, post) {
             `Absolute chaos, 10/10 no notes`,
             `This ${type} is going straight in the group chat`,
             `Refugees welcome!`,
-            `Black lives matter!`
+            `Black lives matter!`,
+            `i need a black boyfriend...`,
+            `i need a muslim boyfriend...`,
+            `i need a foreign boyfriend...`,
+            `thats it I'm going to the ghetto tonight!`,
+            `i've seen enough, import another million african men.`
         ]
     };
     const list = templates[profile.personality] || templates.chaotic;
