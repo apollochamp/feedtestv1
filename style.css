@@ -1,0 +1,111 @@
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: url('assets/background.svg') no-repeat center center fixed;
+    background-size: cover;
+    color: #fff;
+    min-height: 100vh;
+}
+
+#app {
+    max-width: 600px;
+    margin: 0 auto;
+    background: rgba(0, 0, 0, 0.7);
+    min-height: 100vh;
+    padding: 20px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.5);
+}
+
+header {
+    text-align: center;
+    border-bottom: 2px solid #ff6b9d;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 2.5em;
+    text-shadow: 2px 2px 4px #000;
+}
+
+.controls {
+    margin-top: 15px;
+}
+
+button {
+    background: #ff6b9d;
+    border: none;
+    color: white;
+    padding: 10px 20px;
+    margin: 5px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.2s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background: #ff4d88;
+}
+
+#fileInput {
+    display: none;
+}
+
+.post {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    margin: 20px 0;
+    padding: 15px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.post img, .post video {
+    width: 100%;
+    border-radius: 10px;
+    max-height: 500px;
+    object-fit: contain;
+    background: #000;
+}
+
+.comments {
+    margin-top: 10px;
+}
+
+.comment-input {
+    width: 100%;
+    padding: 8px;
+    border-radius: 20px;
+    border: none;
+    margin-top: 5px;
+}
+
+.hashtag-input {
+    width: 70%;
+    padding: 8px;
+    border-radius: 20px;
+    border: none;
+    margin-top: 5px;
+}
+
+.tags {
+    color: #ff6b9d;
+    font-weight: bold;
+    margin-top: 5px;
+}
+
+.comment-list {
+    margin-top: 10px;
+    font-size: 0.9em;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    opacity: 0.7;
+    font-size: 0.8em;
+}
