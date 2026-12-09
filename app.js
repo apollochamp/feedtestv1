@@ -198,16 +198,17 @@ let mediaItems = [];
 let currentIndex = 0;
 let postData = JSON.parse(localStorage.getItem('feedtest_posts') || '{}');
 let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') || [
-    { id: 'mom', name: 'Your mom', avatar: null, likeCount: 0, pinnedPost: null, corruption: 0, likedComments: [], commentsMade: [], personality: 'wholesome' },
-    { id: 'crush', name: 'Your crush', avatar: null, likeCount: 0, pinnedPost: null, corruption: 20, likedComments: [], commentsMade: [], personality: 'flirty' },
-    { id: 'ex', name: 'Your ex', avatar: null, likeCount: 0, pinnedPost: null, corruption: 60, likedComments: [], commentsMade: [], personality: 'salty' },
-    { id: 'friend', name: 'Your friend', avatar: null, likeCount: 0, pinnedPost: null, corruption: 40, likedComments: [], commentsMade: [], personality: 'chaotic' }
+    { id: 'mom', name: 'Your mom', avatar: null, likeCount: 0, likedPostIds: [], pinnedPost: null, corruption: 0, likedComments: [], commentsMade: [], personality: 'wholesome' },
+    { id: 'crush', name: 'Your crush', avatar: null, likeCount: 0, likedPostIds: [], pinnedPost: null, corruption: 20, likedComments: [], commentsMade: [], personality: 'flirty' },
+    { id: 'ex', name: 'Your ex', avatar: null, likeCount: 0, likedPostIds: [], pinnedPost: null, corruption: 60, likedComments: [], commentsMade: [], personality: 'salty' },
+    { id: 'friend', name: 'Your friend', avatar: null, likeCount: 0, likedPostIds: [], pinnedPost: null, corruption: 40, likedComments: [], commentsMade: [], personality: 'chaotic' }
 ];
 let userLikes = JSON.parse(localStorage.getItem('feedtest_user_likes') || '{}');
 let chats = JSON.parse(localStorage.getItem('feedtest_chats') || '{}');
 profiles.forEach(p => {
     if (!chats[p.id]) chats[p.id] = [];
     if (p.likeCount === undefined) p.likeCount = 0;
+    if (!p.likedPostIds) p.likedPostIds = [];
     if (!p.pinnedPost) p.pinnedPost = null;
     if (p.corruption === undefined) p.corruption = 0;
 });
@@ -255,9 +256,17 @@ function simulateRandomActivity() {
 
         if (Math.random() < chance * 0.6) {
             profile.likeCount = (profile.likeCount || 0) + 1;
+            if (!profile.likedPostIds) profile.likedPostIds = [];
+            if (!profile.likedPostIds.includes(post.id)) profile.likedPostIds.push(post.id);
         }
         if (!profile.pinnedPost && Math.random() < chance * 0.4) {
-            profile.pinnedPost = { id: post.id, name: post.name, type: post.type, level };
+            profile.pinnedPost = { 
+                id: post.id, 
+                name: post.name, 
+                type: post.type, 
+                level: post.level || 'safe',
+                url: post.url || null
+            };
         }
         if (Math.random() < chance * 0.25) {
             if (!postData[post.id]) postData[post.id] = { comments: [], hashtags: [] };
@@ -415,6 +424,7 @@ clearBtn.onclick = () => {
         updateCorruptionDisplay();
         profiles.forEach(p => {
             p.likeCount = 0;
+            p.likedPostIds = [];
             p.pinnedPost = null;
             p.corruption = p.id === 'mom' ? 0 : p.id === 'crush' ? 20 : p.id === 'friend' ? 40 : 60;
             p.likedComments = [];
@@ -498,6 +508,29 @@ function renderFeed() {
     nav.appendChild(prevBtn);
     nav.appendChild(counter);
     nav.appendChild(nextBtn);
+
+    const likedBy = document.createElement('div');
+    likedBy.className = 'liked-by';
+    const likers = profiles.filter(p => p.likedPostIds && p.likedPostIds.includes(item.id));
+    if (likers.length > 0) {
+        likers.forEach(p => {
+            const span = document.createElement('span');
+            span.style.marginRight = '8px';
+            if (p.avatar) {
+                const img = document.createElement('img');
+                img.src = p.avatar;
+                img.style.width = '16px';
+                img.style.height = '16px';
+                img.style.borderRadius = '50%';
+                img.style.verticalAlign = 'middle';
+                img.style.marginRight = '3px';
+                span.appendChild(img);
+            }
+            span.appendChild(document.createTextNode(p.name));
+            likedBy.appendChild(span);
+        });
+        likedBy.insertBefore(document.createTextNode('Liked by '), likedBy.firstChild);
+    }
 
     const likeBtn = document.createElement('button');
     likeBtn.className = 'like-btn' + (userLikes[item.id] ? ' liked' : '');
@@ -614,6 +647,7 @@ function renderFeed() {
     post.appendChild(nav);
     post.appendChild(levelBadge);
     post.appendChild(media);
+    post.appendChild(likedBy);
     post.appendChild(likeBtn);
     post.appendChild(forwardBtn);
     post.appendChild(commentsDiv);
@@ -773,12 +807,19 @@ function showProfileDetail(profile) {
         mini.className = 'post';
         mini.style.maxWidth = '300px';
         const media = document.createElement(profile.pinnedPost.type === 'video' ? 'video' : 'img');
-        const found = mediaItems.find(m => m.id === profile.pinnedPost.id);
+        const found = mediaItems.find(m => m.id === profile.pinnedPost.id) || dailyPool.find(m => m.id === profile.pinnedPost.id);
         if (found && found.url) media.src = found.url;
+        else if (profile.pinnedPost.url) media.src = profile.pinnedPost.url;
+        else {
+            media.alt = profile.pinnedPost.name || 'Pinned';
+            media.style.background = '#444';
+            media.style.minHeight = '100px';
+            media.style.display = 'block';
+        }
         media.style.maxHeight = '200px';
         mini.appendChild(media);
         const label = document.createElement('p');
-        label.textContent = `${profile.pinnedPost.name || 'Pinned'} (${profile.pinnedPost.level || 'safe'})`;
+        label.textContent = `${profile.pinnedPost.name || 'Pinned post'} (${profile.pinnedPost.level || 'safe'})`;
         mini.appendChild(label);
         likedSection.appendChild(mini);
     } else {
