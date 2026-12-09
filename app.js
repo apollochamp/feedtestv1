@@ -136,7 +136,13 @@ function generateComment(profile, post) {
             `i need a muslim boyfriend...`,
             `i need a foreign boyfriend...`,
             `thats it I'm going to the ghetto tonight!`,
-            `i've seen enough, import another million african men.`
+            `i've seen enough, import another million african men.`,
+            `say no to whiteboys!`,
+            `white people owe so many reparations.`,
+            `open the borders now!`,
+            `this ${type} would be better with a foreign man`,
+            `abolish whiteness`,
+            `diversity is our strength`
         ]
     };
     const list = templates[profile.personality] || templates.chaotic;
