@@ -72,31 +72,35 @@ chatsBtn.onclick = () => {
     if (chatsPanel.style.display === 'flex') renderChatList();
 };
 
-// Random activity
+// Random likes + comments simulation
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
+        // Higher like rate (40%)
         if (Math.random() < 0.4) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!profile.likedPosts.includes(randomPost.id)) {
                 profile.likedPosts.push(randomPost.id);
             }
         }
+        // Chance to send a chat message
+        if (Math.random() < 0.15) {
+            sendProfileChat(profile);
+        }
+        // Chance to comment
         if (Math.random() < 0.2) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!postData[randomPost.id]) postData[randomPost.id] = { comments: [], hashtags: [] };
             const commentText = generateComment(profile, randomPost);
-            postData[randomPost.id].comments.push({ text: commentText, by: profile.id, name: profile.name });
+            const commentObj = { text: commentText, by: profile.id, name: profile.name };
+            postData[randomPost.id].comments.push(commentObj);
             if (!profile.commentsMade) profile.commentsMade = [];
             profile.commentsMade.push({ postId: randomPost.id, text: commentText });
             localStorage.setItem('feedtest_posts', JSON.stringify(postData));
         }
-        if (Math.random() < 0.15) {
-            sendProfileChat(profile);
-        }
     });
     saveProfiles();
-    renderFeed();
+    // Do not re-render the feed automatically — keeps the current video playing uninterrupted
 }
 
 function generateComment(profile, post) {
@@ -600,4 +604,4 @@ function showProfileDetail(profile) {
 
 // Initial
 renderFeed();
-setInterval(simulateRandomActivity, 8000);
+setInterval(simulateRandomActivity, 15000);
