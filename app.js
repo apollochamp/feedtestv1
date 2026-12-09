@@ -49,6 +49,7 @@ let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') |
     { id: 'friend', name: 'Your friend', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'chaotic' }
 ];
 let userLikes = JSON.parse(localStorage.getItem('feedtest_user_likes') || '{}');
+let sentPosts = JSON.parse(localStorage.getItem('feedtest_sent') || '[]');
 
 function saveProfiles() {
     localStorage.setItem('feedtest_profiles', JSON.stringify(profiles));
@@ -56,8 +57,11 @@ function saveProfiles() {
 function saveUserLikes() {
     localStorage.setItem('feedtest_user_likes', JSON.stringify(userLikes));
 }
+function saveSent() {
+    localStorage.setItem('feedtest_sent', JSON.stringify(sentPosts));
+}
 
-// Random likes + comments simulation
+// Random likes + comments + sent posts simulation
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
@@ -78,6 +82,10 @@ function simulateRandomActivity() {
             if (!profile.commentsMade) profile.commentsMade = [];
             profile.commentsMade.push({ postId: randomPost.id, text: commentText });
             localStorage.setItem('feedtest_posts', JSON.stringify(postData));
+        }
+        // Chance to send the user a post
+        if (Math.random() < 0.12) {
+            sendProfilePost(profile);
         }
     });
     saveProfiles();
@@ -116,6 +124,51 @@ function generateComment(profile, post) {
     return list[Math.floor(Math.random() * list.length)];
 }
 
+function sendProfilePost(profile) {
+    const captions = {
+        wholesome: [
+            "Thought you might like this ❤️",
+            "Saw this and thought of you, sweetie",
+            "Sending something nice your way"
+        ],
+        flirty: [
+            "This made me think of you...",
+            "You should see this",
+            "Bet this would get your attention"
+        ],
+        salty: [
+            "This reminded me of us. Whatever.",
+            "Figured you'd want to see this",
+            "Here. Don't say I never send you anything"
+        ],
+        chaotic: [
+            "YOU NEED TO SEE THIS RIGHT NOW",
+            "This is unhinged and you deserve it",
+            "Sending this before I forget"
+        ]
+    };
+    const list = captions[profile.personality] || captions.chaotic;
+    const caption = list[Math.floor(Math.random() * list.length)];
+
+    let attachedMedia = null;
+    if (mediaItems.length > 0 && Math.random() < 0.6) {
+        attachedMedia = mediaItems[Math.floor(Math.random() * mediaItems.length)];
+    }
+
+    const sent = {
+        id: 'sent-' + Date.now() + Math.random(),
+        from: profile.id,
+        fromName: profile.name,
+        avatar: profile.avatar,
+        caption: caption,
+        media: attachedMedia ? { url: attachedMedia.url, type: attachedMedia.type, isGif: attachedMedia.isGif } : null,
+        timestamp: Date.now()
+    };
+    sentPosts.unshift(sent);
+    if (sentPosts.length > 30) sentPosts.pop();
+    saveSent();
+}
+
 // Upload
 uploadBtn.onclick = () => fileInput.click();
 fileInput.onchange = (e) => {
@@ -147,10 +200,55 @@ clearBtn.onclick = () => {
 
 function renderFeed() {
     feed.innerHTML = '';
-    if (mediaItems.length === 0) {
+
+    // Render sent posts from profiles first
+    sentPosts.forEach(sent => {
+        const post = document.createElement('div');
+        post.className = 'post';
+        post.style.border = '2px solid #ff6b9d';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.alignItems = 'center';
+        header.style.gap = '8px';
+        header.style.marginBottom = '8px';
+        header.style.fontWeight = 'bold';
+        if (sent.avatar) {
+            const img = document.createElement('img');
+            img.src = sent.avatar;
+            img.style.width = '32px';
+            img.style.height = '32px';
+            img.style.borderRadius = '50%';
+            header.appendChild(img);
+        }
+        header.appendChild(document.createTextNode(sent.fromName + ' sent you a post'));
+        post.appendChild(header);
+
+        const caption = document.createElement('p');
+        caption.textContent = sent.caption;
+        caption.style.fontStyle = 'italic';
+        post.appendChild(caption);
+
+        if (sent.media) {
+            const media = document.createElement(sent.media.type === 'video' ? 'video' : 'img');
+            media.src = sent.media.url;
+            if (sent.media.type === 'video') {
+                media.controls = true;
+                media.loop = true;
+                media.muted = true;
+            }
+            media.style.maxHeight = '400px';
+            post.appendChild(media);
+        }
+
+        feed.appendChild(post);
+    });
+
+    if (mediaItems.length === 0 && sentPosts.length === 0) {
         feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media to start the feed! 📸</p></div>';
         return;
     }
+
     mediaItems.forEach(item => {
         const post = document.createElement('div');
         post.className = 'post';
