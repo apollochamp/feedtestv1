@@ -101,10 +101,32 @@ function simulateRandomActivity() {
 function generateComment(profile, post) {
     const type = post.type === 'video' ? 'video' : (post.isGif ? 'gif' : 'pic');
     const templates = {
-        wholesome: [`Love this ${type}! So cute ❤️`, `Aww, this made my day`, `Beautiful ${type}, honey`],
-        flirty: [`Okay wow, this ${type} is doing things to me`, `You look good in this ${type}`, `This ${type} is unfairly attractive`],
-        salty: [`Still posting these ${type}s I see`, `Cool ${type}. Whatever.`, `This ${type} is... fine`],
-        chaotic: [`LMAOOO this ${type} is unhinged`, `I can't believe you posted this ${type}`, `Absolute chaos, I love it`]
+        wholesome: [
+            `Love this ${type}! So cute ❤️`,
+            `Aww, this made my day`,
+            `Beautiful ${type}, honey`,
+            `Sending love on this one`,
+            `Refugees welcome!`,
+            `Black lives matter!`
+        ],
+        flirty: [
+            `Okay wow, this ${type} is doing things to me`,
+            `You look good in this ${type}`,
+            `This ${type} is unfairly attractive`
+        ],
+        salty: [
+            `Still posting these ${type}s I see`,
+            `Cool ${type}. Whatever.`,
+            `This ${type} is... fine`
+        ],
+        chaotic: [
+            `LMAOOO this ${type} is unhinged`,
+            `I can't believe you posted this ${type}`,
+            `Absolute chaos, I love it`,
+            `This ${type} is going in the group chat`,
+            `Refugees welcome!`,
+            `Black lives matter!`
+        ]
     };
     const list = templates[profile.personality] || templates.chaotic;
     return list[Math.floor(Math.random() * list.length)];
