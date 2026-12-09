@@ -4,6 +4,34 @@ const uploadBtn = document.getElementById('uploadBtn');
 const shuffleBtn = document.getElementById('shuffleBtn');
 const clearBtn = document.getElementById('clearBtn');
 const feed = document.getElementById('feed');
+const scrollTopBtn = document.getElementById('scrollTopBtn');
+
+// Show/hide scroll-to-top button
+feed.addEventListener('scroll', () => {
+    if (feed.scrollTop > 300) {
+        scrollTopBtn.classList.add('visible');
+    } else {
+        scrollTopBtn.classList.remove('visible');
+    }
+});
+
+scrollTopBtn.onclick = () => {
+    feed.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+// Keyboard scrolling
+document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        feed.scrollBy({ top: 300, behavior: 'smooth' });
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        feed.scrollBy({ top: -300, behavior: 'smooth' });
+    } else if (e.key === 'Home') {
+        feed.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (e.key === 'End') {
+        feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+    }
+});
 
 let mediaItems = [];
 let postData = JSON.parse(localStorage.getItem('feedtest_posts') || '{}');
