@@ -42,8 +42,10 @@ fileInput.onchange = (e) => {
     const files = Array.from(e.target.files);
     files.forEach(file => {
         const url = URL.createObjectURL(file);
-        const type = file.type.startsWith('video') ? 'video' : 'image';
-        mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random() });
+        const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
+        const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
+        const type = isVideo ? 'video' : 'image';
+        mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
     });
     renderFeed();
     fileInput.value = '';
@@ -82,6 +84,10 @@ function renderFeed() {
             media.autoplay = true;
             media.muted = true;      // required for autoplay in most browsers
             media.playsInline = true;
+        }
+        // GIFs loop by default as images; this ensures the attribute is set where supported
+        if (item.isGif) {
+            media.loop = true;
         }
         media.alt = item.name;
 
