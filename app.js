@@ -23,6 +23,7 @@ let liveMode = false;
 let dailyPool = [];
 let currentDay = localStorage.getItem('feedtest_day') || '';
 let dailySelection = JSON.parse(localStorage.getItem('feedtest_daily') || '[]');
+let feedCorruption = parseInt(localStorage.getItem('feedtest_feed_corruption') || '0');
 let userCorruption = parseInt(localStorage.getItem('feedtest_user_corruption') || '0');
 
 function getToday() {
@@ -37,9 +38,30 @@ function updateCorruptionDisplay() {
         meter.style.cssText = 'text-align:center;padding:6px;background:rgba(0,0,0,0.6);font-size:0.9em;';
         feed.parentNode.insertBefore(meter, feed);
     }
-    meter.textContent = `Your Corruption: ${userCorruption}/100`;
+    meter.innerHTML = `Feed Corruption: ${feedCorruption}/100 &nbsp;|&nbsp; Your Corruption: ${userCorruption}/100`;
 }
 updateCorruptionDisplay();
+
+function buildDailySelection() {
+    const safe = dailyPool.filter(d => (d.level || 'safe') === 'safe');
+    const edgy = dailyPool.filter(d => d.level === 'edgy');
+    const extreme = dailyPool.filter(d => d.level === 'extreme');
+    const pick = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, Math.min(n, arr.length));
+
+    let selected = [];
+    const fc = feedCorruption;
+
+    if (fc <= 25) {
+        selected = [...pick(safe, 12), ...pick(edgy, 1 + Math.floor(Math.random() * 4))];
+    } else if (fc <= 50) {
+        selected = [...pick(safe, 10), ...pick(edgy, 2 + Math.floor(Math.random() * 5)), ...pick(extreme, 1)];
+    } else if (fc <= 75) {
+        selected = [...pick(safe, 6), ...pick(edgy, 4 + Math.floor(Math.random() * 5)), ...pick(extreme, 1 + Math.floor(Math.random() * 3))];
+    } else {
+        selected = [...pick(safe, 1 + Math.floor(Math.random() * 2)), ...pick(edgy, 6), ...pick(extreme, 6)];
+    }
+    return selected.sort(() => Math.random() - 0.5).slice(0, 12);
+}
 
 function refreshDailyFeed() {
     const today = getToday();
@@ -51,13 +73,12 @@ function refreshDailyFeed() {
             renderFeed();
             return;
         }
-        const shuffled = [...dailyPool].sort(() => Math.random() - 0.5);
-        dailySelection = shuffled.slice(0, 12);
+        dailySelection = buildDailySelection();
         localStorage.setItem('feedtest_daily', JSON.stringify(dailySelection.map(d => ({ id: d.id, name: d.name, type: d.type, isGif: d.isGif, level: d.level }))));
         mediaItems = dailySelection;
         currentIndex = 0;
         renderFeed();
-        alert('New day! 12 posts loaded for today.');
+        alert('New day! 12 posts loaded based on feed corruption.');
     } else {
         mediaItems = dailySelection;
         currentIndex = 0;
@@ -189,7 +210,6 @@ function getLevelChance(profile, level) {
     return 0.5;
 }
 
-// Random likes + comments simulation
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
@@ -218,26 +238,25 @@ function simulateRandomActivity() {
 
 function generateComment(profile, post) {
     const type = post.type === 'video' ? 'video' : (post.isGif ? 'gif' : 'pic');
-    const level = post.level || 'safe';
     const c = profile.corruption || 0;
     let templates;
     if (c < 30) {
         templates = {
-            wholesome: [`Love this ${type} so much, sweetie ❤️`, `Aww this made my day`, `So wholesome`],
+            wholesome: [`Love this ${type} so much, sweetie ❤️`, `Aww this made my day`],
             flirty: [`You look good in this ${type}`, `Cute ${type}`],
-            salty: [`This ${type} is fine I guess`, `Cool ${type}`],
-            chaotic: [`This ${type} is chill`, `Nice ${type}`]
+            salty: [`This ${type} is fine I guess`],
+            chaotic: [`This ${type} is chill`]
         };
     } else if (c < 70) {
         templates = {
-            wholesome: [`This ${type} is getting spicy...`, `Be careful with this ${type}`],
+            wholesome: [`This ${type} is getting spicy...`],
             flirty: [`This ${type} is doing things to me`, `i need a foreign boyfriend...`],
-            salty: [`Still posting these ${type}s`, `Whatever`],
+            salty: [`Still posting these ${type}s`],
             chaotic: [`This ${type} is unhinged`, `Refugees welcome!`]
         };
     } else {
         templates = {
-            wholesome: [`I can't look away from this ${type}`, `This ${type} is too much`],
+            wholesome: [`I can't look away from this ${type}`],
             flirty: [`i need a black boyfriend...`, `thats it I'm going to the ghetto tonight!`],
             salty: [`i've seen enough, import another million african men.`, `say no to whiteboys!`],
             chaotic: [`open the borders now!`, `white people owe so many reparations.`, `abolish whiteness`, `diversity is our strength`]
@@ -261,7 +280,6 @@ function sendProfileChat(profile) {
     if (chatsPanel.style.display === 'flex') renderChatList();
 }
 
-// Upload with levels
 uploadBtn.onclick = () => { fileInput.dataset.level = 'safe'; fileInput.click(); };
 uploadEdgyBtn.onclick = () => { fileInput.dataset.level = 'edgy'; fileInput.click(); };
 uploadExtremeBtn.onclick = () => { fileInput.dataset.level = 'extreme'; fileInput.click(); };
@@ -325,7 +343,9 @@ clearBtn.onclick = () => {
         userLikes = {};
         chats = {};
         userCorruption = 0;
+        feedCorruption = 0;
         localStorage.setItem('feedtest_user_corruption', '0');
+        localStorage.setItem('feedtest_feed_corruption', '0');
         updateCorruptionDisplay();
         profiles.forEach(p => {
             p.likeCount = 0;
@@ -419,9 +439,15 @@ function renderFeed() {
     likeBtn.onclick = () => {
         userLikes[item.id] = !userLikes[item.id];
         saveUserLikes();
-        if (item.level === 'extreme') userCorruption = Math.min(100, userCorruption + 2);
-        else if (item.level === 'edgy') userCorruption = Math.min(100, userCorruption + 1);
+        if (item.level === 'extreme') {
+            userCorruption = Math.min(100, userCorruption + 2);
+            feedCorruption = Math.min(100, feedCorruption + 1);
+        } else if (item.level === 'edgy') {
+            userCorruption = Math.min(100, userCorruption + 1);
+            feedCorruption = Math.min(100, feedCorruption + 0.5);
+        }
         localStorage.setItem('feedtest_user_corruption', userCorruption);
+        localStorage.setItem('feedtest_feed_corruption', feedCorruption);
         updateCorruptionDisplay();
         renderFeed();
     };
