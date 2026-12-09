@@ -19,6 +19,7 @@ const folderEdgyBtn = document.getElementById('folderEdgyBtn');
 const folderExtremeBtn = document.getElementById('folderExtremeBtn');
 const liveFolderBtn = document.getElementById('liveFolderBtn');
 const cleanupBtn = document.getElementById('cleanupBtn');
+const nextDayBtn = document.getElementById('nextDayBtn');
 
 let liveDirHandle = null;
 let liveFiles = [];
@@ -370,6 +371,14 @@ folderInput.onchange = (e) => {
     refreshDailyFeed();
     folderInput.value = '';
     setTimeout(simulateRandomActivity, 800);
+};
+
+nextDayBtn.onclick = () => {
+    currentDay = '';
+    localStorage.removeItem('feedtest_day');
+    dailySelection = [];
+    localStorage.removeItem('feedtest_daily');
+    refreshDailyFeed();
 };
 
 shuffleBtn.onclick = () => {
