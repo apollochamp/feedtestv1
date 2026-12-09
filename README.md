@@ -7,7 +7,7 @@ A fun, lightweight social media feed simulator.
 - Random shuffled feed
 - Add comments to posts
 - Save hashtags on posts (persisted in localStorage)
-- Unique editable background (replace `assets/background.svg`)
+- Unique editable background (replace `assets/background.png`)
 
 ## How to Run
 ### In Browser
@@ -19,6 +19,6 @@ Just open `index.html` in any modern browser. Or serve the folder with any stati
 3. Set the main file to `index.html`.
 
 ### Edit Background
-Replace or edit `assets/background.svg` (or change the CSS to point to a .png/.jpg you upload). The SVG is a simple gradient + pattern — fully editable in GitHub or any text editor.
+Replace or edit `assets/background.png` (or change the CSS to point to a different image you upload). The PNG is a dark abstract gradient — fully replaceable in GitHub.
 
 Enjoy the chaos! 🌀
