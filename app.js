@@ -8,6 +8,8 @@ const profilesView = document.getElementById('profiles');
 const feedTab = document.getElementById('feedTab');
 const profilesTab = document.getElementById('profilesTab');
 const scrollTopBtn = document.getElementById('scrollTopBtn');
+const chatsBtn = document.getElementById('chatsBtn');
+const chatsPanel = document.getElementById('chatsPanel');
 
 // Tabs
 feedTab.onclick = () => {
@@ -49,7 +51,10 @@ let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') |
     { id: 'friend', name: 'Your friend', avatar: null, likedPosts: [], likedComments: [], commentsMade: [], personality: 'chaotic' }
 ];
 let userLikes = JSON.parse(localStorage.getItem('feedtest_user_likes') || '{}');
-let sentPosts = JSON.parse(localStorage.getItem('feedtest_sent') || '[]');
+let chats = JSON.parse(localStorage.getItem('feedtest_chats') || '{}');
+profiles.forEach(p => {
+    if (!chats[p.id]) chats[p.id] = [];
+});
 
 function saveProfiles() {
     localStorage.setItem('feedtest_profiles', JSON.stringify(profiles));
@@ -57,35 +62,36 @@ function saveProfiles() {
 function saveUserLikes() {
     localStorage.setItem('feedtest_user_likes', JSON.stringify(userLikes));
 }
-function saveSent() {
-    localStorage.setItem('feedtest_sent', JSON.stringify(sentPosts));
+function saveChats() {
+    localStorage.setItem('feedtest_chats', JSON.stringify(chats));
 }
 
-// Random likes + comments + sent posts simulation
+chatsBtn.onclick = () => {
+    chatsPanel.style.display = chatsPanel.style.display === 'none' ? 'flex' : 'none';
+    if (chatsPanel.style.display === 'flex') renderChatList();
+};
+
+// Random activity
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
-        // Higher like rate (40%)
         if (Math.random() < 0.4) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!profile.likedPosts.includes(randomPost.id)) {
                 profile.likedPosts.push(randomPost.id);
             }
         }
-        // Chance to leave a comment
-        if (Math.random() < 0.25) {
+        if (Math.random() < 0.2) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!postData[randomPost.id]) postData[randomPost.id] = { comments: [], hashtags: [] };
             const commentText = generateComment(profile, randomPost);
-            const commentObj = { text: commentText, by: profile.id, name: profile.name };
-            postData[randomPost.id].comments.push(commentObj);
+            postData[randomPost.id].comments.push({ text: commentText, by: profile.id, name: profile.name });
             if (!profile.commentsMade) profile.commentsMade = [];
             profile.commentsMade.push({ postId: randomPost.id, text: commentText });
             localStorage.setItem('feedtest_posts', JSON.stringify(postData));
         }
-        // Chance to send the user a post
-        if (Math.random() < 0.12) {
-            sendProfilePost(profile);
+        if (Math.random() < 0.15) {
+            sendProfileChat(profile);
         }
     });
     saveProfiles();
@@ -95,78 +101,32 @@ function simulateRandomActivity() {
 function generateComment(profile, post) {
     const type = post.type === 'video' ? 'video' : (post.isGif ? 'gif' : 'pic');
     const templates = {
-        wholesome: [
-            `Love this ${type}! So cute ❤️`,
-            `Aww, this made my day`,
-            `Beautiful ${type}, honey`,
-            `Sending love on this one`
-        ],
-        flirty: [
-            `Okay wow, this ${type} is doing things to me`,
-            `You look good in this ${type}`,
-            `Save some for the rest of us 😉`,
-            `This ${type} is unfairly attractive`
-        ],
-        salty: [
-            `Still posting these ${type}s I see`,
-            `Cool ${type}. Whatever.`,
-            `Remember when you used to post better stuff`,
-            `This ${type} is... fine`
-        ],
-        chaotic: [
-            `LMAOOO this ${type} is unhinged`,
-            `I can't believe you posted this ${type}`,
-            `Absolute chaos, I love it`,
-            `This ${type} is going in the group chat`
-        ]
+        wholesome: [`Love this ${type}! So cute ❤️`, `Aww, this made my day`, `Beautiful ${type}, honey`],
+        flirty: [`Okay wow, this ${type} is doing things to me`, `You look good in this ${type}`, `This ${type} is unfairly attractive`],
+        salty: [`Still posting these ${type}s I see`, `Cool ${type}. Whatever.`, `This ${type} is... fine`],
+        chaotic: [`LMAOOO this ${type} is unhinged`, `I can't believe you posted this ${type}`, `Absolute chaos, I love it`]
     };
     const list = templates[profile.personality] || templates.chaotic;
     return list[Math.floor(Math.random() * list.length)];
 }
 
-function sendProfilePost(profile) {
-    const captions = {
-        wholesome: [
-            "Thought you might like this ❤️",
-            "Saw this and thought of you, sweetie",
-            "Sending something nice your way"
-        ],
-        flirty: [
-            "This made me think of you...",
-            "You should see this",
-            "Bet this would get your attention"
-        ],
-        salty: [
-            "This reminded me of us. Whatever.",
-            "Figured you'd want to see this",
-            "Here. Don't say I never send you anything"
-        ],
-        chaotic: [
-            "YOU NEED TO SEE THIS RIGHT NOW",
-            "This is unhinged and you deserve it",
-            "Sending this before I forget"
-        ]
+function sendProfileChat(profile) {
+    const messages = {
+        wholesome: ["Thought you might like this ❤️", "Saw this and thought of you, sweetie", "How are you doing today?"],
+        flirty: ["This made me think of you...", "You up?", "Bet this would get your attention"],
+        salty: ["This reminded me of us. Whatever.", "Still alive I see", "Here. Don't say I never message you"],
+        chaotic: ["YOU NEED TO SEE THIS", "This is unhinged and you deserve it", "random thought: you"]
     };
-    const list = captions[profile.personality] || captions.chaotic;
-    const caption = list[Math.floor(Math.random() * list.length)];
-
-    let attachedMedia = null;
-    if (mediaItems.length > 0 && Math.random() < 0.6) {
-        attachedMedia = mediaItems[Math.floor(Math.random() * mediaItems.length)];
+    const list = messages[profile.personality] || messages.chaotic;
+    const text = list[Math.floor(Math.random() * list.length)];
+    let media = null;
+    if (mediaItems.length > 0 && Math.random() < 0.5) {
+        const m = mediaItems[Math.floor(Math.random() * mediaItems.length)];
+        media = { url: m.url, type: m.type };
     }
-
-    const sent = {
-        id: 'sent-' + Date.now() + Math.random(),
-        from: profile.id,
-        fromName: profile.name,
-        avatar: profile.avatar,
-        caption: caption,
-        media: attachedMedia ? { url: attachedMedia.url, type: attachedMedia.type, isGif: attachedMedia.isGif } : null,
-        timestamp: Date.now()
-    };
-    sentPosts.unshift(sent);
-    if (sentPosts.length > 30) sentPosts.pop();
-    saveSent();
+    chats[profile.id].push({ from: 'them', text, media, time: Date.now() });
+    saveChats();
+    if (chatsPanel.style.display === 'flex') renderChatList();
 }
 
 // Upload
@@ -200,55 +160,10 @@ clearBtn.onclick = () => {
 
 function renderFeed() {
     feed.innerHTML = '';
-
-    // Render sent posts from profiles first
-    sentPosts.forEach(sent => {
-        const post = document.createElement('div');
-        post.className = 'post';
-        post.style.border = '2px solid #ff6b9d';
-
-        const header = document.createElement('div');
-        header.style.display = 'flex';
-        header.style.alignItems = 'center';
-        header.style.gap = '8px';
-        header.style.marginBottom = '8px';
-        header.style.fontWeight = 'bold';
-        if (sent.avatar) {
-            const img = document.createElement('img');
-            img.src = sent.avatar;
-            img.style.width = '32px';
-            img.style.height = '32px';
-            img.style.borderRadius = '50%';
-            header.appendChild(img);
-        }
-        header.appendChild(document.createTextNode(sent.fromName + ' sent you a post'));
-        post.appendChild(header);
-
-        const caption = document.createElement('p');
-        caption.textContent = sent.caption;
-        caption.style.fontStyle = 'italic';
-        post.appendChild(caption);
-
-        if (sent.media) {
-            const media = document.createElement(sent.media.type === 'video' ? 'video' : 'img');
-            media.src = sent.media.url;
-            if (sent.media.type === 'video') {
-                media.controls = true;
-                media.loop = true;
-                media.muted = true;
-            }
-            media.style.maxHeight = '400px';
-            post.appendChild(media);
-        }
-
-        feed.appendChild(post);
-    });
-
-    if (mediaItems.length === 0 && sentPosts.length === 0) {
+    if (mediaItems.length === 0) {
         feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media to start the feed! 📸</p></div>';
         return;
     }
-
     mediaItems.forEach(item => {
         const post = document.createElement('div');
         post.className = 'post';
@@ -305,10 +220,6 @@ function renderFeed() {
             } else {
                 p.textContent = `💬 ${c.name}: ${c.text}`;
             }
-            const commentLikers = profiles.filter(pr => pr.likedComments && pr.likedComments.includes(item.id + ':' + idx));
-            if (commentLikers.length) {
-                p.textContent += ` (liked by ${commentLikers.map(pr => pr.name).join(', ')})`;
-            }
             commentList.appendChild(p);
         });
 
@@ -322,16 +233,8 @@ function renderFeed() {
         commentInput.onkeypress = (e) => {
             if (e.key === 'Enter' && commentInput.value.trim()) {
                 if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
-                const newIdx = postData[item.id].comments.length;
                 postData[item.id].comments.push(commentInput.value.trim());
                 localStorage.setItem('feedtest_posts', JSON.stringify(postData));
-                profiles.forEach(pr => {
-                    if (Math.random() < 0.3) {
-                        if (!pr.likedComments) pr.likedComments = [];
-                        pr.likedComments.push(item.id + ':' + newIdx);
-                    }
-                });
-                saveProfiles();
                 commentInput.value = '';
                 renderFeed();
             }
@@ -367,6 +270,81 @@ function renderFeed() {
         post.appendChild(commentsDiv);
         feed.appendChild(post);
     });
+}
+
+function renderChatList() {
+    chatsPanel.innerHTML = '<div style="padding:10px;font-weight:bold;border-bottom:1px solid #ff6b9d;">Chats</div><div class="chat-list"></div>';
+    const list = chatsPanel.querySelector('.chat-list');
+    profiles.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'chat-item';
+        if (p.avatar) {
+            const img = document.createElement('img');
+            img.src = p.avatar;
+            item.appendChild(img);
+        }
+        item.appendChild(document.createTextNode(p.name));
+        item.onclick = () => openChat(p);
+        list.appendChild(item);
+    });
+}
+
+function openChat(profile) {
+    chatsPanel.innerHTML = `
+        <div style="padding:10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #ff6b9d;">
+            <button id="backChats">←</button>
+            <strong>${profile.name}</strong>
+        </div>
+        <div class="chat-window"></div>
+        <div class="chat-input-area">
+            <select id="mediaSelect"><option value="">No media</option></select>
+            <input id="chatMsg" placeholder="Message..." />
+            <button id="sendChat">Send</button>
+        </div>
+    `;
+    document.getElementById('backChats').onclick = renderChatList;
+
+    const select = document.getElementById('mediaSelect');
+    mediaItems.forEach((m, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = m.name || 'Media ' + (i+1);
+        select.appendChild(opt);
+    });
+
+    const window = chatsPanel.querySelector('.chat-window');
+    (chats[profile.id] || []).forEach(msg => {
+        const div = document.createElement('div');
+        div.className = 'chat-message ' + (msg.from === 'me' ? 'me' : 'them');
+        div.textContent = msg.text;
+        if (msg.media) {
+            const media = document.createElement(msg.media.type === 'video' ? 'video' : 'img');
+            media.src = msg.media.url;
+            media.style.maxWidth = '100%';
+            media.style.borderRadius = '8px';
+            media.style.marginTop = '6px';
+            if (msg.media.type === 'video') media.controls = true;
+            div.appendChild(media);
+        }
+        window.appendChild(div);
+    });
+    window.scrollTop = window.scrollHeight;
+
+    document.getElementById('sendChat').onclick = () => {
+        const text = document.getElementById('chatMsg').value.trim();
+        const mediaIdx = document.getElementById('mediaSelect').value;
+        if (!text && mediaIdx === '') return;
+        const media = mediaIdx !== '' ? mediaItems[mediaIdx] : null;
+        chats[profile.id].push({
+            from: 'me',
+            text: text || 'Sent a post',
+            media: media ? { url: media.url, type: media.type } : null,
+            time: Date.now()
+        });
+        saveChats();
+        document.getElementById('chatMsg').value = '';
+        openChat(profile);
+    };
 }
 
 function renderProfiles() {
@@ -410,7 +388,7 @@ function renderProfiles() {
         const likedCount = document.createElement('div');
         likedCount.style.fontSize = '0.85em';
         likedCount.style.opacity = '0.8';
-        likedCount.textContent = `Liked ${p.likedPosts.length} posts • ${ (p.commentsMade||[]).length } comments`;
+        likedCount.textContent = `Liked ${p.likedPosts.length} posts • ${(p.commentsMade||[]).length} comments`;
 
         info.appendChild(nameInput);
         info.appendChild(document.createElement('br'));
@@ -464,4 +442,4 @@ function showProfileDetail(profile) {
 
 // Initial
 renderFeed();
-setInterval(simulateRandomActivity, 8000); // more frequent activity
+setInterval(simulateRandomActivity, 8000);
