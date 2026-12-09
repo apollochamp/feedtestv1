@@ -12,6 +12,64 @@ const chatsBtn = document.getElementById('chatsBtn');
 const chatsPanel = document.getElementById('chatsPanel');
 const folderBtn = document.getElementById('folderBtn');
 const folderInput = document.getElementById('folderInput');
+const liveFolderBtn = document.getElementById('liveFolderBtn');
+const cleanupBtn = document.getElementById('cleanupBtn');
+
+let liveDirHandle = null;
+let liveFiles = [];
+let liveMode = false;
+
+cleanupBtn.onclick = () => {
+    mediaItems.forEach(item => {
+        if (item.url && item.url.startsWith('blob:')) {
+            URL.revokeObjectURL(item.url);
+        }
+    });
+    mediaItems = [];
+    currentIndex = 0;
+    liveMode = false;
+    renderFeed();
+    alert('Memory freed. Upload or open a folder again to continue.');
+};
+
+liveFolderBtn.onclick = async () => {
+    if (!window.showDirectoryPicker) {
+        alert('Live Folder requires Chrome or Edge.');
+        return;
+    }
+    try {
+        liveDirHandle = await window.showDirectoryPicker();
+        liveFiles = [];
+        for await (const entry of liveDirHandle.values()) {
+            if (entry.kind !== 'file') continue;
+            const name = entry.name.toLowerCase();
+            if (name.match(/\.(jpg|jpeg|png|gif|webp|mp4|webm|mov)$/)) {
+                const isVideo = name.match(/\.(mp4|webm|mov)$/);
+                const isGif = name.endsWith('.gif');
+                liveFiles.push({ name: entry.name, handle: entry, type: isVideo ? 'video' : 'image', isGif });
+            }
+        }
+        if (liveFiles.length === 0) {
+            alert('No media files found in that folder.');
+            return;
+        }
+        liveFiles = liveFiles.sort(() => Math.random() - 0.5).slice(0, 24);
+        liveMode = true;
+        mediaItems = liveFiles.map((f, i) => ({
+            id: 'live-' + i,
+            name: f.name,
+            type: f.type,
+            isGif: f.isGif,
+            handle: f.handle,
+            url: null
+        }));
+        currentIndex = 0;
+        renderFeed();
+        alert(`Live folder ready with ${mediaItems.length} files. They load only when viewed.`);
+    } catch (e) {
+        if (e.name !== 'AbortError') console.error(e);
+    }
+};
 
 // Tabs
 feedTab.onclick = () => {
@@ -76,18 +134,15 @@ chatsBtn.onclick = () => {
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
-        // Higher like rate (40%)
         if (Math.random() < 0.4) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!profile.likedPosts.includes(randomPost.id)) {
                 profile.likedPosts.push(randomPost.id);
             }
         }
-        // Chance to send a chat message
         if (Math.random() < 0.15) {
             sendProfileChat(profile);
         }
-        // Chance to comment
         if (Math.random() < 0.2) {
             const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
             if (!postData[randomPost.id]) postData[randomPost.id] = { comments: [], hashtags: [] };
@@ -100,7 +155,6 @@ function simulateRandomActivity() {
         }
     });
     saveProfiles();
-    // Do not re-render the feed automatically — keeps the current video playing uninterrupted
 }
 
 function generateComment(profile, post) {
@@ -209,6 +263,7 @@ fileInput.onchange = (e) => {
         mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
     });
     currentIndex = mediaItems.length - 1;
+    liveMode = false;
     renderFeed();
     fileInput.value = '';
     setTimeout(simulateRandomActivity, 800);
@@ -234,6 +289,7 @@ folderInput.onchange = (e) => {
         mediaItems.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
     });
     currentIndex = mediaItems.length - 1;
+    liveMode = false;
     renderFeed();
     folderInput.value = '';
     setTimeout(simulateRandomActivity, 800);
@@ -247,8 +303,12 @@ shuffleBtn.onclick = () => {
 
 clearBtn.onclick = () => {
     if (confirm('Clear all media, comments, likes, and chats?')) {
+        mediaItems.forEach(item => {
+            if (item.url && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
+        });
         mediaItems = [];
         currentIndex = 0;
+        liveMode = false;
         postData = {};
         userLikes = {};
         chats = {};
@@ -277,13 +337,32 @@ function renderFeed() {
     if (currentIndex < 0) currentIndex = mediaItems.length - 1;
 
     const item = mediaItems[currentIndex];
+
+    // Revoke previous live URL to free memory
+    if (liveMode) {
+        mediaItems.forEach((m, idx) => {
+            if (idx !== currentIndex && m.url) {
+                URL.revokeObjectURL(m.url);
+                m.url = null;
+            }
+        });
+    }
+
     const post = document.createElement('div');
     post.className = 'post';
     post.style.minHeight = '80vh';
     post.dataset.id = item.id;
 
     const media = document.createElement(item.type === 'video' ? 'video' : 'img');
-    media.src = item.url;
+    if (liveMode && item.handle && !item.url) {
+        item.handle.getFile().then(file => {
+            item.url = URL.createObjectURL(file);
+            media.src = item.url;
+            if (item.type === 'video') media.play().catch(() => {});
+        });
+    } else {
+        media.src = item.url;
+    }
     if (item.type === 'video') {
         media.controls = true;
         media.loop = true;
