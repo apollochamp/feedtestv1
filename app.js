@@ -209,12 +209,23 @@ function getLevelChance(profile, level) {
     return 0.5;
 }
 
+function getHashtagBonus(profile, post) {
+    const tags = (postData[post.id]?.hashtags || []).map(t => t.toLowerCase());
+    let bonus = 0;
+    if (tags.includes('motherly') && profile.id === 'mom') bonus += 0.4;
+    if (tags.includes('gen z') && ['crush', 'ex', 'friend'].includes(profile.id)) bonus += 0.35;
+    if (tags.includes('pro white') && ['mom', 'crush'].includes(profile.id) && profile.corruption < 50) bonus += 0.4;
+    if (tags.includes('anti white') && profile.id === 'ex') bonus += 0.45;
+    if (tags.includes('meme') && ['friend', 'mom'].includes(profile.id)) bonus += 0.35;
+    return bonus;
+}
+
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
         const post = mediaItems[Math.floor(Math.random() * mediaItems.length)];
         const level = post.level || 'safe';
-        const chance = getLevelChance(profile, level);
+        const chance = getLevelChance(profile, level) + getHashtagBonus(profile, post);
 
         if (Math.random() < chance * 0.6) {
             profile.likeCount = (profile.likeCount || 0) + 1;
@@ -500,9 +511,28 @@ function renderFeed() {
 
     const hashtagInput = document.createElement('input');
     hashtagInput.className = 'hashtag-input';
-    hashtagInput.placeholder = 'Add hashtag (no #)';
+    hashtagInput.placeholder = 'Add hashtag or pick below';
     const tagBtn = document.createElement('button');
     tagBtn.textContent = 'Tag';
+    const presetTags = ['motherly', 'gen z', 'pro white', 'anti white', 'meme'];
+    const tagOptions = document.createElement('div');
+    tagOptions.style.fontSize = '0.8em';
+    tagOptions.style.margin = '4px 0';
+    presetTags.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.textContent = '#' + tag;
+        btn.style.margin = '2px';
+        btn.style.fontSize = '0.75em';
+        btn.onclick = () => {
+            if (!postData[item.id]) postData[item.id] = { comments: [], hashtags: [] };
+            if (!postData[item.id].hashtags.includes(tag)) {
+                postData[item.id].hashtags.push(tag);
+                localStorage.setItem('feedtest_posts', JSON.stringify(postData));
+                renderFeed();
+            }
+        };
+        tagOptions.appendChild(btn);
+    });
     tagBtn.onclick = () => {
         const tag = hashtagInput.value.trim().replace('#', '');
         if (tag) {
@@ -519,6 +549,7 @@ function renderFeed() {
     commentsDiv.appendChild(commentList);
     commentsDiv.appendChild(tags);
     commentsDiv.appendChild(commentInput);
+    commentsDiv.appendChild(tagOptions);
     commentsDiv.appendChild(hashtagInput);
     commentsDiv.appendChild(tagBtn);
 
