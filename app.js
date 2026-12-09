@@ -1,6 +1,8 @@
 // FeedTest v1 - Social Media Feed Simulator
 const fileInput = document.getElementById('fileInput');
 const uploadBtn = document.getElementById('uploadBtn');
+const uploadEdgyBtn = document.getElementById('uploadEdgyBtn');
+const uploadExtremeBtn = document.getElementById('uploadExtremeBtn');
 const shuffleBtn = document.getElementById('shuffleBtn');
 const clearBtn = document.getElementById('clearBtn');
 const feed = document.getElementById('feed');
@@ -21,10 +23,23 @@ let liveMode = false;
 let dailyPool = [];
 let currentDay = localStorage.getItem('feedtest_day') || '';
 let dailySelection = JSON.parse(localStorage.getItem('feedtest_daily') || '[]');
+let userCorruption = parseInt(localStorage.getItem('feedtest_user_corruption') || '0');
 
 function getToday() {
     return new Date().toISOString().slice(0, 10);
 }
+
+function updateCorruptionDisplay() {
+    let meter = document.getElementById('corruptionMeter');
+    if (!meter) {
+        meter = document.createElement('div');
+        meter.id = 'corruptionMeter';
+        meter.style.cssText = 'text-align:center;padding:6px;background:rgba(0,0,0,0.6);font-size:0.9em;';
+        feed.parentNode.insertBefore(meter, feed);
+    }
+    meter.textContent = `Your Corruption: ${userCorruption}/100`;
+}
+updateCorruptionDisplay();
 
 function refreshDailyFeed() {
     const today = getToday();
@@ -38,7 +53,7 @@ function refreshDailyFeed() {
         }
         const shuffled = [...dailyPool].sort(() => Math.random() - 0.5);
         dailySelection = shuffled.slice(0, 12);
-        localStorage.setItem('feedtest_daily', JSON.stringify(dailySelection.map(d => ({ id: d.id, name: d.name, type: d.type, isGif: d.isGif }))));
+        localStorage.setItem('feedtest_daily', JSON.stringify(dailySelection.map(d => ({ id: d.id, name: d.name, type: d.type, isGif: d.isGif, level: d.level }))));
         mediaItems = dailySelection;
         currentIndex = 0;
         renderFeed();
@@ -78,7 +93,7 @@ liveFolderBtn.onclick = async () => {
             if (name.match(/\.(jpg|jpeg|png|gif|webp|mp4|webm|mov)$/)) {
                 const isVideo = name.match(/\.(mp4|webm|mov)$/);
                 const isGif = name.endsWith('.gif');
-                liveFiles.push({ name: entry.name, handle: entry, type: isVideo ? 'video' : 'image', isGif });
+                liveFiles.push({ name: entry.name, handle: entry, type: isVideo ? 'video' : 'image', isGif, level: 'safe' });
             }
         }
         if (liveFiles.length === 0) {
@@ -93,11 +108,12 @@ liveFolderBtn.onclick = async () => {
                 type: f.type,
                 isGif: f.isGif,
                 handle: f.handle,
-                url: null
+                url: null,
+                level: 'safe'
             });
         });
         refreshDailyFeed();
-        alert('Live folder added to the daily pool.');
+        alert('Live folder added to the daily pool (tagged Safe).');
     } catch (e) {
         if (e.name !== 'AbortError') console.error(e);
     }
@@ -136,10 +152,10 @@ let mediaItems = [];
 let currentIndex = 0;
 let postData = JSON.parse(localStorage.getItem('feedtest_posts') || '{}');
 let profiles = JSON.parse(localStorage.getItem('feedtest_profiles') || 'null') || [
-    { id: 'mom', name: 'Your mom', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'wholesome' },
-    { id: 'crush', name: 'Your crush', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'flirty' },
-    { id: 'ex', name: 'Your ex', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'salty' },
-    { id: 'friend', name: 'Your friend', avatar: null, likeCount: 0, pinnedPost: null, pinnedToday: null, likedComments: [], commentsMade: [], personality: 'chaotic' }
+    { id: 'mom', name: 'Your mom', avatar: null, likeCount: 0, pinnedPost: null, corruption: 0, likedComments: [], commentsMade: [], personality: 'wholesome' },
+    { id: 'crush', name: 'Your crush', avatar: null, likeCount: 0, pinnedPost: null, corruption: 20, likedComments: [], commentsMade: [], personality: 'flirty' },
+    { id: 'ex', name: 'Your ex', avatar: null, likeCount: 0, pinnedPost: null, corruption: 60, likedComments: [], commentsMade: [], personality: 'salty' },
+    { id: 'friend', name: 'Your friend', avatar: null, likeCount: 0, pinnedPost: null, corruption: 40, likedComments: [], commentsMade: [], personality: 'chaotic' }
 ];
 let userLikes = JSON.parse(localStorage.getItem('feedtest_user_likes') || '{}');
 let chats = JSON.parse(localStorage.getItem('feedtest_chats') || '{}');
@@ -147,7 +163,7 @@ profiles.forEach(p => {
     if (!chats[p.id]) chats[p.id] = [];
     if (p.likeCount === undefined) p.likeCount = 0;
     if (!p.pinnedPost) p.pinnedPost = null;
-    if (!p.pinnedToday) p.pinnedToday = null;
+    if (p.corruption === undefined) p.corruption = 0;
 });
 
 function saveProfiles() {
@@ -165,141 +181,98 @@ chatsBtn.onclick = () => {
     if (chatsPanel.style.display === 'flex') renderChatList();
 };
 
+function getLevelChance(profile, level) {
+    const c = profile.corruption || 0;
+    if (level === 'safe') return Math.max(0.1, 1 - c / 120);
+    if (level === 'edgy') return 0.3 + (c / 200);
+    if (level === 'extreme') return Math.min(0.9, c / 80);
+    return 0.5;
+}
+
 // Random likes + comments simulation
 function simulateRandomActivity() {
     if (mediaItems.length === 0) return;
     profiles.forEach(profile => {
-        // Likes 3x more often than comments
-        if (Math.random() < 0.45) {
+        const post = mediaItems[Math.floor(Math.random() * mediaItems.length)];
+        const level = post.level || 'safe';
+        const chance = getLevelChance(profile, level);
+
+        if (Math.random() < chance * 0.6) {
             profile.likeCount = (profile.likeCount || 0) + 1;
         }
-        // 75% chance to pin one post from today's feed
-        if (profile.pinnedToday !== getToday() && Math.random() < 0.75 && mediaItems.length > 0) {
-            const pinTarget = mediaItems[Math.floor(Math.random() * mediaItems.length)];
-            profile.pinnedPost = { id: pinTarget.id, name: pinTarget.name, type: pinTarget.type };
-            profile.pinnedToday = getToday();
+        if (!profile.pinnedPost && Math.random() < chance * 0.4) {
+            profile.pinnedPost = { id: post.id, name: post.name, type: post.type, level };
         }
-        if (Math.random() < 0.15) {
-            sendProfileChat(profile);
-        }
-        if (Math.random() < 0.15) {
-            const randomPost = mediaItems[Math.floor(Math.random() * mediaItems.length)];
-            if (!postData[randomPost.id]) postData[randomPost.id] = { comments: [], hashtags: [] };
-            const commentText = generateComment(profile, randomPost);
-            postData[randomPost.id].comments.push({ text: commentText, by: profile.id, name: profile.name });
+        if (Math.random() < chance * 0.25) {
+            if (!postData[post.id]) postData[post.id] = { comments: [], hashtags: [] };
+            const commentText = generateComment(profile, post);
+            postData[post.id].comments.push({ text: commentText, by: profile.id, name: profile.name });
             if (!profile.commentsMade) profile.commentsMade = [];
-            profile.commentsMade.push({ postId: randomPost.id, text: commentText });
+            profile.commentsMade.push({ postId: post.id, text: commentText });
             localStorage.setItem('feedtest_posts', JSON.stringify(postData));
         }
+        if (Math.random() < 0.1) sendProfileChat(profile);
     });
     saveProfiles();
 }
 
 function generateComment(profile, post) {
     const type = post.type === 'video' ? 'video' : (post.isGif ? 'gif' : 'pic');
-    const templates = {
-        wholesome: [
-            `Love this ${type} so much, sweetie ❤️`,
-            `Aww this made my whole day better`,
-            `You look so happy in this ${type}`,
-            `Proud of you for sharing this`,
-            `Sending all my love on this one`,
-            `Refugees welcome! ❤️`,
-            `Black lives matter! Always`
-        ],
-        flirty: [
-            `Okay this ${type} is actually illegal how good it is`,
-            `You knew exactly what you were doing with this ${type}`,
-            `Save some for the rest of us 😉`,
-            `This ${type} is doing dangerous things to me`,
-            `Unfairly attractive, as usual`,
-            `i need a black boyfriend...`,
-            `i need a foreign boyfriend...`
-        ],
-        salty: [
-            `Still posting the same kind of ${type}s I see`,
-            `Cool ${type}. Sure.`,
-            `Remember when you used to actually try`,
-            `This ${type} is... fine I guess`,
-            `Some things never change`
-        ],
-        chaotic: [
-            `LMAOOO this ${type} is unhinged and I respect it`,
-            `I can't believe you posted this ${type} in public`,
-            `Absolute chaos, 10/10 no notes`,
-            `This ${type} is going straight in the group chat`,
-            `Refugees welcome!`,
-            `Black lives matter!`,
-            `i need a black boyfriend...`,
-            `i need a muslim boyfriend...`,
-            `i need a foreign boyfriend...`,
-            `thats it I'm going to the ghetto tonight!`,
-            `i've seen enough, import another million african men.`,
-            `say no to whiteboys!`,
-            `white people owe so many reparations.`,
-            `open the borders now!`,
-            `this ${type} would be better with a foreign man`,
-            `abolish whiteness`,
-            `diversity is our strength`
-        ]
-    };
+    const level = post.level || 'safe';
+    const c = profile.corruption || 0;
+    let templates;
+    if (c < 30) {
+        templates = {
+            wholesome: [`Love this ${type} so much, sweetie ❤️`, `Aww this made my day`, `So wholesome`],
+            flirty: [`You look good in this ${type}`, `Cute ${type}`],
+            salty: [`This ${type} is fine I guess`, `Cool ${type}`],
+            chaotic: [`This ${type} is chill`, `Nice ${type}`]
+        };
+    } else if (c < 70) {
+        templates = {
+            wholesome: [`This ${type} is getting spicy...`, `Be careful with this ${type}`],
+            flirty: [`This ${type} is doing things to me`, `i need a foreign boyfriend...`],
+            salty: [`Still posting these ${type}s`, `Whatever`],
+            chaotic: [`This ${type} is unhinged`, `Refugees welcome!`]
+        };
+    } else {
+        templates = {
+            wholesome: [`I can't look away from this ${type}`, `This ${type} is too much`],
+            flirty: [`i need a black boyfriend...`, `thats it I'm going to the ghetto tonight!`],
+            salty: [`i've seen enough, import another million african men.`, `say no to whiteboys!`],
+            chaotic: [`open the borders now!`, `white people owe so many reparations.`, `abolish whiteness`, `diversity is our strength`]
+        };
+    }
     const list = templates[profile.personality] || templates.chaotic;
     return list[Math.floor(Math.random() * list.length)];
 }
 
 function sendProfileChat(profile) {
     const messages = {
-        wholesome: [
-            "Just checking in, hope you're doing okay sweetie ❤️",
-            "Saw something that reminded me of you today",
-            "Don't forget to eat something real today",
-            "Proud of you. Always.",
-            "Call me when you get a chance?"
-        ],
-        flirty: [
-            "This made me think of you... immediately",
-            "You up?",
-            "Bet this would get your attention",
-            "You look good. That's all.",
-            "Come over later?"
-        ],
-        salty: [
-            "This reminded me of us. Whatever.",
-            "Still alive I see",
-            "Here. Don't say I never message you",
-            "Some things never change with you",
-            "Figured you'd want to see this"
-        ],
-        chaotic: [
-            "YOU NEED TO SEE THIS RIGHT NOW",
-            "This is unhinged and you deserve it",
-            "random thought: you",
-            "I have no context but this felt right",
-            "group chat is losing it over this"
-        ]
+        wholesome: ["Just checking in ❤️", "Hope you're okay"],
+        flirty: ["You up?", "This made me think of you"],
+        salty: ["Still alive I see", "Whatever"],
+        chaotic: ["YOU NEED TO SEE THIS", "random thought: you"]
     };
     const list = messages[profile.personality] || messages.chaotic;
     const text = list[Math.floor(Math.random() * list.length)];
-    let media = null;
-    if (mediaItems.length > 0 && Math.random() < 0.5) {
-        const m = mediaItems[Math.floor(Math.random() * mediaItems.length)];
-        media = { url: m.url, type: m.type };
-    }
-    chats[profile.id].push({ from: 'them', text, media, time: Date.now() });
+    chats[profile.id].push({ from: 'them', text, media: null, time: Date.now() });
     saveChats();
     if (chatsPanel.style.display === 'flex') renderChatList();
 }
 
-// Upload
-uploadBtn.onclick = () => fileInput.click();
+// Upload with levels
+uploadBtn.onclick = () => { fileInput.dataset.level = 'safe'; fileInput.click(); };
+uploadEdgyBtn.onclick = () => { fileInput.dataset.level = 'edgy'; fileInput.click(); };
+uploadExtremeBtn.onclick = () => { fileInput.dataset.level = 'extreme'; fileInput.click(); };
 fileInput.onchange = (e) => {
+    const level = fileInput.dataset.level || 'safe';
     Array.from(e.target.files).forEach(file => {
         const url = URL.createObjectURL(file);
         const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
         const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
         const type = isVideo ? 'video' : 'image';
-        const item = { url, type, name: file.name, id: Date.now() + Math.random(), isGif };
-        dailyPool.push(item);
+        dailyPool.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif, level });
     });
     liveMode = false;
     refreshDailyFeed();
@@ -324,7 +297,7 @@ folderInput.onchange = (e) => {
         const isVideo = file.type.startsWith('video') || file.name.toLowerCase().endsWith('.mp4') || file.name.toLowerCase().endsWith('.webm');
         const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
         const type = isVideo ? 'video' : 'image';
-        dailyPool.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif });
+        dailyPool.push({ url, type, name: file.name, id: Date.now() + Math.random(), isGif, level: 'safe' });
     });
     liveMode = false;
     refreshDailyFeed();
@@ -351,10 +324,13 @@ clearBtn.onclick = () => {
         postData = {};
         userLikes = {};
         chats = {};
+        userCorruption = 0;
+        localStorage.setItem('feedtest_user_corruption', '0');
+        updateCorruptionDisplay();
         profiles.forEach(p => {
             p.likeCount = 0;
             p.pinnedPost = null;
-            p.pinnedToday = null;
+            p.corruption = p.id === 'mom' ? 0 : p.id === 'crush' ? 20 : p.id === 'friend' ? 40 : 60;
             p.likedComments = [];
             p.commentsMade = [];
             chats[p.id] = [];
@@ -372,6 +348,7 @@ clearBtn.onclick = () => {
 
 function renderFeed() {
     feed.innerHTML = '';
+    updateCorruptionDisplay();
     if (mediaItems.length === 0) {
         feed.innerHTML = '<div class="post"><p style="text-align:center;">Upload some media or open a folder to start today\'s feed! 📸</p></div>';
         return;
@@ -394,6 +371,10 @@ function renderFeed() {
     post.className = 'post';
     post.style.minHeight = '80vh';
     post.dataset.id = item.id;
+
+    const levelBadge = document.createElement('div');
+    levelBadge.style.cssText = 'font-size:0.75em;opacity:0.8;margin-bottom:4px;';
+    levelBadge.textContent = `Level: ${(item.level || 'safe').toUpperCase()}`;
 
     const media = document.createElement(item.type === 'video' ? 'video' : 'img');
     if (liveMode && item.handle && !item.url) {
@@ -438,6 +419,10 @@ function renderFeed() {
     likeBtn.onclick = () => {
         userLikes[item.id] = !userLikes[item.id];
         saveUserLikes();
+        if (item.level === 'extreme') userCorruption = Math.min(100, userCorruption + 2);
+        else if (item.level === 'edgy') userCorruption = Math.min(100, userCorruption + 1);
+        localStorage.setItem('feedtest_user_corruption', userCorruption);
+        updateCorruptionDisplay();
         renderFeed();
     };
 
@@ -518,6 +503,7 @@ function renderFeed() {
     commentsDiv.appendChild(tagBtn);
 
     post.appendChild(nav);
+    post.appendChild(levelBadge);
     post.appendChild(media);
     post.appendChild(likeBtn);
     post.appendChild(forwardBtn);
@@ -547,7 +533,7 @@ function renderChatList() {
             img.src = p.avatar;
             item.appendChild(img);
         }
-        item.appendChild(document.createTextNode(p.name));
+        item.appendChild(document.createTextNode(p.name + ` (${p.corruption}/100)`));
         item.onclick = () => openChat(p);
         list.appendChild(item);
     });
@@ -652,7 +638,7 @@ function renderProfiles() {
         const likedCount = document.createElement('div');
         likedCount.style.fontSize = '0.85em';
         likedCount.style.opacity = '0.8';
-        likedCount.textContent = `Liked ${p.likeCount || 0} posts • ${(p.commentsMade||[]).length} comments`;
+        likedCount.textContent = `Corruption: ${p.corruption}/100 • Liked ${p.likeCount || 0} • ${(p.commentsMade||[]).length} comments`;
 
         info.appendChild(nameInput);
         info.appendChild(document.createElement('br'));
@@ -667,6 +653,7 @@ function renderProfiles() {
 
 function showProfileDetail(profile) {
     profilesView.innerHTML = `<h2 style="text-align:center;color:#ff6b9d;">${profile.name}</h2>
+        <p style="text-align:center;">Corruption: ${profile.corruption}/100</p>
         <button id="backToProfiles" style="margin-bottom:15px;">← Back to Profiles</button>`;
     document.getElementById('backToProfiles').onclick = renderProfiles;
 
@@ -682,11 +669,11 @@ function showProfileDetail(profile) {
         media.style.maxHeight = '200px';
         mini.appendChild(media);
         const label = document.createElement('p');
-        label.textContent = profile.pinnedPost.name || 'Pinned post';
+        label.textContent = `${profile.pinnedPost.name || 'Pinned'} (${profile.pinnedPost.level || 'safe'})`;
         mini.appendChild(label);
         likedSection.appendChild(mini);
     } else {
-        likedSection.innerHTML += '<p>No pin yet today.</p>';
+        likedSection.innerHTML += '<p>No pin yet.</p>';
     }
     profilesView.appendChild(likedSection);
 
